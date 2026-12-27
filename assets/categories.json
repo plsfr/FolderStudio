@@ -1,0 +1,182 @@
+{
+  "OperatingSystems": [
+    "Операционные системы",
+    "windows microsoft macos apple linux ubuntu debian fedora archlinux manjaro mint opensuse kali gentoo centos redhat android freebsd openbsd popos elementaryos nixos zorin"
+  ],
+  "Numbers": [
+    "Числа",
+    "numeric number digit counter"
+  ],
+  "Latin": [
+    "Латиница",
+    "alphabet latin"
+  ],
+  "Cyrillic": [
+    "Кириллица",
+    "cyrillic"
+  ],
+  "Greek": [
+    "Греческие буквы",
+    "greek"
+  ],
+  "Hiragana": [
+    "Хирагана",
+    "hiragana"
+  ],
+  "Katakana": [
+    "Катакана",
+    "katakana"
+  ],
+  "Chinese": [
+    "Иероглифы",
+    "chinese ideogram kanji"
+  ],
+  "Technical": [
+    "Архитектуры и форматы",
+    "x64 x86 arm64 cpu gpu ram ssd hdd bios uefi ntfs fat32"
+  ],
+  "Folders": [
+    "Папки и архивы",
+    "folder directory archive"
+  ],
+  "Files": [
+    "Файлы",
+    "file attachment paperclip"
+  ],
+  "Documents": [
+    "Документы",
+    "document pdf text note clipboard"
+  ],
+  "Development": [
+    "Разработка",
+    "code git terminal command database branch api binary programming developer"
+  ],
+  "Hardware": [
+    "Компьютеры и устройства",
+    "monitor laptop computer device printer mouse keyboard chip memory hardware usb"
+  ],
+  "Software": [
+    "Программы",
+    "app software window browser download upload"
+  ],
+  "Networking": [
+    "Сети и интернет",
+    "network ethernet wifi lan wan router web internet globe cloud server connection"
+  ],
+  "Security": [
+    "Безопасность",
+    "lock shield key security fingerprint password safe cctv"
+  ],
+  "Music": [
+    "Музыка и звук",
+    "music audio guitar piano album headphones microphone volume sound trumpet violin speaker drum"
+  ],
+  "Photography": [
+    "Фотография",
+    "camera photo image lens picture photography"
+  ],
+  "Video": [
+    "Видео и кино",
+    "video movie film cinema clapper television projector"
+  ],
+  "Media": [
+    "Воспроизведение",
+    "play pause stop media radio broadcast podcast"
+  ],
+  "Gaming": [
+    "Игры",
+    "game console dice joystick puzzle trophy chess sword controller cards poker nintendo xbox playstation"
+  ],
+  "Design": [
+    "Дизайн",
+    "design paint brush palette pencil pen vector shape crop ruler color drawing"
+  ],
+  "Communication": [
+    "Общение",
+    "chat mail message phone envelope call comment contact communication"
+  ],
+  "Productivity": [
+    "Задачи и время",
+    "calendar clock task check timer list todo chart alarm productivity"
+  ],
+  "Education": [
+    "Образование",
+    "education school student graduation teacher library learn science book"
+  ],
+  "Business": [
+    "Бизнес",
+    "business office bank finance wallet money market briefcase building currency cash credit"
+  ],
+  "Nature": [
+    "Растения и природа",
+    "nature plant tree flower leaf forest sprout grass cactus mushroom clover seed agriculture"
+  ],
+  "Animals": [
+    "Животные",
+    "animal cat dog paw bird fish butterfly bug bee rabbit horse cow bear lion tiger spider snake dolphin elephant duck pig sheep goat owl dragon"
+  ],
+  "Weather": [
+    "Погода",
+    "weather sun moon snow rain cloud storm thunder wind umbrella lightning fog"
+  ],
+  "Travel": [
+    "Путешествия",
+    "travel airplane airport passport luggage hotel map compass location pin mountain beach island tent"
+  ],
+  "Transport": [
+    "Транспорт",
+    "car bus truck train tram bicycle bike motorcycle boat ship taxi rocket transport road wheel"
+  ],
+  "Food": [
+    "Еда и напитки",
+    "food coffee tea cup glass drink wine beer pizza burger cake cookie bread fruit apple lemon carrot pepper restaurant fork spoon knife bowl"
+  ],
+  "Health": [
+    "Здоровье",
+    "health medical hospital doctor pill medicine heart pulse bandage syringe fitness ambulance wheelchair"
+  ],
+  "Sports": [
+    "Спорт",
+    "sport ball basketball football soccer tennis golf swim run dumbbell trophy medal yoga"
+  ],
+  "People": [
+    "Люди",
+    "person people user human face smiley baby family woman man hand gesture eye ear"
+  ],
+  "Clothes": [
+    "Одежда",
+    "shirt clothing shoe shoes hat pants coat glasses bag dress sock hanger tie"
+  ],
+  "Home": [
+    "Дом и мебель",
+    "home house bed sofa chair table lamp door window bath shower toilet furniture kitchen"
+  ],
+  "Buildings": [
+    "Здания",
+    "building city factory church castle bridge tower store shop warehouse office"
+  ],
+  "Tools": [
+    "Инструменты",
+    "tool wrench hammer screwdriver saw toolbox repair screw drill"
+  ],
+  "Arrows": [
+    "Стрелки",
+    "arrow arrows caret chevron navigation"
+  ],
+  "Geometry": [
+    "Фигуры и символы",
+    "circle square triangle polygon hexagon diamond star shape math plus minus equal infinity heart symbol"
+  ],
+  "Utilities": [
+    "Системные действия",
+    "settings gear cog power utility trash recycle filter sort refresh sync toggle menu dots"
+  ],
+  "Brands": [
+    "Бренды",
+    "brand logo"
+  ],
+  "Miscellaneous": [
+    "Другие символы",
+    "miscellaneous"
+  ]
+}

@@ -1,10 +1,11 @@
 import {useEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react'
 import {Icon,byId,glyphs} from './icons'
-import {libraries,categories,label,toggle,type Settings,type Glyph} from './model'
+import {categories,label,toggle,type Settings,type Glyph} from './model'
 const words:Record<string,string>={серд:'heart',звезд:'star',звёзд:'star',папк:'folder',дом:'house',огон:'fire',огня:'fire',музык:'music',нот:'note',игр:'game',фото:'camera',файл:'file',книга:'book',видео:'video',док:'document',солн:'sun',лун:'moon',кот:'cat',собак:'dog',машин:'car',ключ:'key',код:'code',облак:'cloud',замок:'lock',цветок:'flower',флаг:'flag',письм:'mail',час:'clock',снеж:'snow',диск:'disk',компьютер:'computer',деньг:'money',телеф:'phone',картин:'image',настрой:'gear',ссылк:'link',стрел:'arrow',корон:'crown',ракет:'rocket',молни:'lightning',подар:'gift',щит:'shield',галоч:'check',улыб:'smiley',человек:'user',дракон:'dragon',птиц:'bird',череп:'skull',планет:'planet',мир:'globe',шестер:'gear',плюс:'plus',поиск:'search'}
 const featured='star heart music-notes camera game-controller code folder book-open lightning rocket film-strip globe palette headphones image cloud fire planet coffee crown diamond shield-checkered anchor plant cat leaf butterfly sun moon briefcase lock-key graduation-cap airplane car tree mountain lightbulb puzzle-piece ghost fish smiley gift trophy basketball bicycle paw-print'.split(' ').map(s=>byId.get('0:'+s)).filter((g):g is Glyph=>!!g)
+const categoryCounts=glyphs.reduce<Record<string,number>>((counts,g)=>{counts[g[4]]=(counts[g[4]]||0)+1;return counts},{})
 const first=new Set(featured)
-const sorted=featured.concat(glyphs.filter(g=>!first.has(g)))
+const sorted=[byId.get('6:windows-11')!,...featured,...glyphs.filter(g=>!first.has(g)&&g[0]!=='6:windows-11')]
 type Props={settings:Settings;update:(p:Partial<Settings>)=>void;choose:(id:string)=>void;importImage:()=>void;focus:number}
 export function Catalog({settings,update,choose,importImage,focus}:Props){
   const [query,setQuery]=useState('')
@@ -15,26 +16,26 @@ export function Catalog({settings,update,choose,importImage,focus}:Props){
   const [cursor,setCursor]=useState(0)
   const grid=useRef<HTMLDivElement>(null)
   const search=useRef<HTMLInputElement>(null)
-  const {density,library,style,favorites,recent}=settings
+  const {density,style,favorites,recent}=settings
   const cols=Math.max(1,Math.floor(box.w/density))
   const list=useMemo(()=>{
     const q=query.toLowerCase().trim().split(/\s+/).filter(Boolean).map(t=>words[Object.keys(words).find(k=>t.startsWith(k))||'']||t)
     const source=tab?(tab===1?favorites:recent).map(id=>byId.get(id)).filter((g):g is Glyph=>!!g):sorted
-    const results=source.filter(g=>(tab||library===-1||g[0].startsWith(library+':'))&&(!cat||cat===g[4])&&q.every(w=>g[5].includes(w)))
+    const results=source.filter(g=>(!cat||cat===g[4])&&q.every(w=>g[5].includes(w)))
     if(q.length){
       const prefix=q.join('-')
-      const rank=(g:Glyph)=>g[0].endsWith(':'+prefix)?0:g[0].split(':')[1].startsWith(prefix)?1:2
+      const rank=(g:Glyph)=>g[0].endsWith(':'+prefix)||g[0].endsWith(':tech-'+prefix)?0:g[0].split(':')[1].startsWith(prefix)?1:2
       results.sort((a,b)=>rank(a)-rank(b))
     }
     return results
-  },[library,tab,cat,query,favorites,recent])
+  },[tab,cat,query,favorites,recent])
   useEffect(()=>{
     const el=grid.current!
     const observer=new ResizeObserver(()=>setBox({w:el.clientWidth,h:el.clientHeight}))
     observer.observe(el)
     return ()=>observer.disconnect()
   },[])
-  useEffect(()=>{grid.current!.scrollTop=0;setScroll(0);setCursor(0)},[tab,library,cat,query,density])
+  useEffect(()=>{grid.current!.scrollTop=0;setScroll(0);setCursor(0)},[tab,cat,query,density])
   useEffect(()=>{if(focus){search.current?.focus();search.current?.select()}},[focus])
   const start=Math.max(0,Math.floor(scroll/density)-2)*cols
   const end=start+(Math.ceil(box.h/density)+5)*cols
@@ -61,8 +62,7 @@ export function Catalog({settings,update,choose,importImage,focus}:Props){
       <button onClick={importImage}><Icon name="tray-arrow-up"/>Импорт</button>
     </div>
     <div className="row filters">
-      <select aria-label="Коллекция" disabled={tab!==0} value={library} onChange={e=>update({library:+e.target.value})}><option value={-1}>Все коллекции</option>{libraries.map((lib,i)=><option key={lib} value={i}>{lib}</option>)}</select>
-      <select aria-label="Категория" value={cat} onChange={e=>setCat(e.target.value)}><option value="">Все категории</option>{Object.entries(categories).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select>
+      <select aria-label="Категория" value={cat} onChange={e=>setCat(e.target.value)}><option value="">Все категории</option>{Object.entries(categories).map(([key,title])=><option key={key} value={key}>{title} · {categoryCounts[key]||0}</option>)}</select>
       <div className="spacer"/>
       <button title="Уменьшить значки" disabled={density<=36} onClick={()=>update({density:Math.max(36,density-6)})}><Icon name="minus" size={15}/></button>
       <button title="Увеличить значки" disabled={density>=80} onClick={()=>update({density:Math.min(80,density+6)})}><Icon name="plus" size={15}/></button>

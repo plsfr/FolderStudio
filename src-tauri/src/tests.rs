@@ -235,3 +235,16 @@ fn repeat_without_reselecting() {
         windows_sys::Win32::System::Com::CoUninitialize();
     }
 }
+
+#[test]
+fn expanded_catalog_symbols_render() {
+    let root = Sandbox::new("catalog-v2");
+    let store = Store::open(root.0.join("data")).unwrap();
+    let mut hashes = std::collections::HashSet::new();
+    for symbol in ["6:windows-11","6:1000","6:tech-x64","6:tech-x86","6:Я","6:あ","6:ア","6:山"] {
+        let style = Style {symbol:symbol.into(),..sample()};
+        let renderer=Renderer::new(&store,style).unwrap();
+        let png=renderer.png(128).unwrap();
+        assert!(hashes.insert(render::hash(&png)), "Distinct symbols must render differently");
+    }
+}

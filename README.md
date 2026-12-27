@@ -13,6 +13,8 @@
   <p>Windows 10 &amp; 11 · x64 · Portable</p>
 </div>
 
+16,911 offline symbols · 45 categories · Numbers 0–1000 · Pastel colors
+
 ## Getting started
 
 1. **Download and run** `FolderStudio.exe`. No installation is needed. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
@@ -50,6 +52,7 @@ The portable binary is at `src-tauri/target/release/FolderStudio.exe`. Use the M
 - Phosphor and Fluent UI System Icons — MIT
 - Material Design Icons and Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid by [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Nunito and Noto Sans JP — SIL Open Font License 1.1. Text symbols are converted to paths.
 - Simple Icons — CC0. Brand marks belong to their respective owners.
 
 Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NOTICE.txt) and [license texts](assets/licenses/).
@@ -65,6 +68,8 @@ Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NO
 ## Folder Studio
 
 Меняйте цвета и значки папок в Проводнике Windows.
+
+16 911 значков · 45 категорий · Числа 0–1000 · Пастельные цвета
 
 **[Скачать Folder Studio для Windows](https://github.com/plsfr/FolderStudio/releases/latest/download/FolderStudio.exe)** · [Все версии](https://github.com/plsfr/FolderStudio/releases)
 
@@ -107,6 +112,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-pro
 - Phosphor и Fluent UI System Icons — MIT
 - Material Design Icons и Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid от [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Nunito и Noto Sans JP — SIL Open Font License 1.1. Текстовые символы преобразованы в контуры.
 - Simple Icons — CC0. Права на товарные знаки принадлежат их владельцам.
 
 Значки нормализованы, масштабированы и перекрашены. Подробнее в [списке авторов](assets/licenses/NOTICE.txt) и [текстах лицензий](assets/licenses/).
@@ -114,4 +120,3 @@ cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-pro
 </details>
 </details>
 </details>
-

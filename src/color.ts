@@ -26,7 +26,7 @@ export function hsl(h:number,s:number,l:number){
   return compose(h,c,l/100-c/2)
 }
 export const palettes=[
-  ['#FFD86A','#FFB36B','#F47A77','#EB83AF','#BD99F5','#8EA3FA','#73BAF9','#70D5DA','#73D9AD','#ABD97B','#D6D8DE','#565B6A'],
+  ['#F1A3A6','#F5BA98','#F5D99A','#C6DCA1','#9ED9BB','#9AD5D7','#A3C9ED','#B1BAEB','#C9ACE4','#E8B1CE','#C6AA99','#F4F2ED','#D8DADF','#666A78'],
   ['#FFD7A5','#FFD1BD','#F7B5B5','#F2B7CB','#DCC1F2','#C3CDFA','#BCDCFF','#BAE8EE','#B4EBD1','#D7EBAB','#ECEAE7','#959BA9'],
   ['#CC861A','#D65A19','#AC3444','#B03061','#783EC1','#4F50C9','#186EC9','#188498','#158562','#59933C','#444953','#272A31']
 ]

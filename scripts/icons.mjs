@@ -59,7 +59,7 @@ for(const {iconName,icon:[w,h,a,,d]} of Object.values(fas)){
   if(typeof d==='string')add(4,iconName,[0,0,w,h],[d],a.filter(x=>typeof x==='string'))
 }
 const brands=new Set('github gitlab git python rust typescript javascript react vuejs svelte vite tauri npm docker linux ubuntu debian android apple google firefox googlechrome spotify youtube steam discord slack figma blender gimp inkscape obsstudio vlc notion obsidian dropbox googledrive googlephotos googledocs googlesheets googleslides wordpress stackoverflow wikipedia telegram signal whatsapp reddit pinterest instagram facebook linkedin x adobephotoshop adobeillustrator unity unrealengine godotengine epicgames nintendo switch playstation xbox raspberrypi arduino postgresql mysql sqlite mongodb firebase amazonwebservices openai chatgpt tailwindcss css html5 webassembly json nodedotjs bun deno kotlin swift java cplusplus go php ruby django flask vitepress electron vscode'.split(' '))
-read(5,packages[5]+'/icons',/^(.+)\.svg$/,brands)
+read(5,packages[5]+'/icons',/^(.+)\.svg$/)
 fs.mkdirSync('assets/licenses',{recursive:true})
 const notices=packages.map((p,i)=>{
   const version=JSON.parse(fs.readFileSync(dir+p+'/package.json')).version
@@ -70,4 +70,5 @@ const notices=packages.map((p,i)=>{
 fs.copyFileSync(dir+'simple-icons/DISCLAIMER.md','assets/licenses/Brands.md')
 fs.writeFileSync('assets/licenses/NOTICE.txt',notices.join('\n')+'\nFont Awesome Free by Fonticons, Inc. https://fontawesome.com/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/\nSVG paths normalized, scaled and recolored for Folder Studio. Brand names and marks belong to their owners. No endorsement implied.\n')
 fs.writeFileSync('catalog.json',JSON.stringify(entries))
+await import('./categorize.mjs')
 

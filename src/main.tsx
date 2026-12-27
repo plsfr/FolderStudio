@@ -7,6 +7,10 @@ import {Icon} from './icons'
 import {Picker} from './Picker'
 import {Catalog} from './Catalog'
 import {shade,palettes} from './color'
+import '@fontsource/nunito/latin-400.css'
+import '@fontsource/nunito/cyrillic-400.css'
+import '@fontsource/nunito/latin-600.css'
+import '@fontsource/nunito/cyrillic-600.css'
 import './style.css'
 
 type Modal='folder'|'symbol'|'paths'|'preset'|'history'|'settings'|'import'|'results'|'save'|'rename'|'duplicate'|null
@@ -50,6 +54,7 @@ function App(){
   const fail=(e:unknown)=>setInfo(message(e))
   const close=()=>open(null)
   const saveQueue=useRef(Promise.resolve())
+  const previewQueue=useRef({busy:false,pending:null as Style|null,revision:0})
   const loadPaths=async (vals:string[])=>{
     if(!vals.length)return
     try{
@@ -68,6 +73,7 @@ function App(){
         next.style=defaults
         next.library=initialSettings.library
       }
+      next.library=-1
       if(!v.windows)next.style={...next.style,template:'classic'}
       setSettings(next);setReady(true)
     }).catch(fail)
@@ -80,9 +86,23 @@ function App(){
   },[settings,ready])
   useEffect(()=>{
     if(!ready)return
-    let stale=false
-    const timer=setTimeout(()=>invoke<string[]>('preview',{style:s}).then(result=>{if(!stale)setImages(result)}).catch(e=>{if(!stale)fail(e)}),20)
-    return ()=>{stale=true;clearTimeout(timer)}
+    const queue=previewQueue.current
+    queue.pending=s
+    queue.revision++
+    async function drain(){
+      if(queue.busy)return
+      queue.busy=true
+      try{
+        while(queue.pending){
+          const style=queue.pending,revision=queue.revision
+          queue.pending=null
+          const result=await invoke<string[]>('preview',{style})
+          if(revision===queue.revision)setImages(result)
+        }
+      }catch(e){fail(e)}finally{queue.busy=false}
+    }
+    const timer=requestAnimationFrame(drain)
+    return ()=>cancelAnimationFrame(timer)
   },[s,ready])
   useEffect(()=>{
     function key(e:KeyboardEvent){
@@ -164,7 +184,7 @@ function App(){
         </div>
         <div className="controls">
           {!whole&&<><div className="row"><b>Цвет папки</b><span className="spacer"/><button className="color" onClick={()=>open('folder')}><span className="chip" style={{background:color}}/>{color}<Icon name="caret-down" size={13}/></button></div>
-          <div className="quick">{palettes[0].map(c=><button key={c} title={c} aria-label={c} className={color===c?'chosen':''} style={{background:c}} onClick={()=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})}/>)}</div></>}
+          <div className="quick">{palettes[0].map(c=><button key={c} title={c} aria-label={c} className={color===c?'chosen':''} style={{background:c}} onClick={()=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})}/>)}</div><Picker value={color} change={c=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/></>}
           <div className="row symbol-head"><b>{whole?'Изображение':'Значок'}</b><span className="spacer"/><button onClick={()=>setFocus(v=>v+1)}><Icon name="magnifying-glass" size={15}/>Выбрать значок</button>
             {symbol&&<button title="Убрать значок" onClick={()=>choose('')}><Icon name="x" size={15}/></button>}</div>
           {symbol&&<>
@@ -215,7 +235,7 @@ function App(){
         <div className="list"><div className="row item">
           <span className="chip" style={{background:defaults.color}}/><div className="wrap">По умолчанию<small>Windows · 100% · −40</small></div>
           <button onClick={()=>{change({...defaults,template:stock?'windows':'classic'});update({library:initialSettings.library});close()}}>Выбрать</button>
-        </div>{presets.map((p,i)=><div className="row item" key={i}>
+        </div><div className="pastel-presets">{palettes.slice(0,2).flat().map((c,i)=><button key={c+i} onClick={()=>{change({...s,color:c});close()}}><span className="chip" style={{background:c}}/>{c}</button>)}</div>{presets.map((p,i)=><div className="row item" key={i}>
           <span className="chip" style={{background:p.style.color}}/><div className="wrap">{p.name}<small>{label(p.style.symbol)}</small></div>
           <button onClick={()=>{change(p.style);close()}}>Выбрать</button>
           <button title="Переименовать" onClick={()=>editPreset('rename',i)}><Icon name="pencil-simple"/></button>
