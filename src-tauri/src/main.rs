@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ini;
 mod operations;
+mod picker;
 mod render;
 mod stock;
 mod store;
@@ -128,6 +129,7 @@ async fn initial(data: State<'_, Data>) -> Result<Initial> {
         let folders = std::env::args()
             .skip(1)
             .filter(|v| win::target(v, &s.home).is_ok())
+            .take(1)
             .collect();
         Ok(Initial {
             settings,
@@ -163,11 +165,15 @@ async fn preview(data: State<'_, Data>, style: Style) -> Result<Vec<String>> {
     .await
 }
 #[tauri::command]
-async fn browse() -> Result<Vec<String>> {
-    worker(|| {
-        Ok(rfd::FileDialog::new()
-            .pick_folders()
-            .unwrap_or_default()
+async fn browse(data: State<'_, Data>) -> Result<Vec<String>> {
+    let s = data.inner().clone();
+    worker(move || {
+        let mut dialog = rfd::FileDialog::new();
+        if let Some(directory) = picker::directory(&s.home) {
+            dialog = dialog.set_directory(directory);
+        }
+        Ok(dialog
+            .pick_folder()
             .into_iter()
             .map(|p| win::display(&p))
             .collect())
@@ -178,13 +184,8 @@ async fn browse() -> Result<Vec<String>> {
 async fn select(data: State<'_, Data>, paths: Vec<String>) -> Result<Vec<String>> {
     let s = data.inner().clone();
     worker(move || {
-        if paths.len() > 10000 {
-            return Err("Too many folders".into());
-        }
-        paths
-            .iter()
-            .map(|p| win::target(p, &s.home).map(|v| win::display(&v)))
-            .collect()
+        let _lock = s.settings.lock().unwrap();
+        picker::select(&s.home, &paths)
     })
     .await
 }

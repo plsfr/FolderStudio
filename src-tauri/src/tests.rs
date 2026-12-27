@@ -389,3 +389,43 @@ fn store_lock_and_stale_instances() {
     assert!(win::target(&win::display(&home), &home).is_err());
     assert!(win::target("C:\\", &home).is_err());
 }
+
+#[test]
+fn single_folder_picker_remembers_parent_and_survives_missing_directory() {
+    let root = Sandbox::new("picker");
+    let store = Store::open(root.0.join("data")).unwrap();
+    let parent = root.0.join("Work");
+    let archive = parent.join("Archive");
+    let other = root.0.join("Other");
+    fs::create_dir_all(&archive).unwrap();
+    fs::create_dir(&other).unwrap();
+    assert!(picker::directory(&store.home).is_none());
+    let selected =
+        picker::select(&store.home, &[win::display(&archive), win::display(&other)]).unwrap();
+    assert_eq!(
+        selected,
+        vec![win::display(&fs::canonicalize(&archive).unwrap())]
+    );
+    assert_eq!(
+        picker::directory(&store.home),
+        Some(fs::canonicalize(&parent).unwrap())
+    );
+    drop(store);
+    let reopened = Store::open(root.0.join("data")).unwrap();
+    assert_eq!(
+        picker::directory(&reopened.home),
+        Some(fs::canonicalize(&parent).unwrap())
+    );
+    assert!(picker::select(&reopened.home, &[]).unwrap().is_empty());
+    assert!(picker::select(&reopened.home, &[win::display(&parent.join("Missing"))]).is_err());
+    assert_eq!(
+        picker::directory(&reopened.home),
+        Some(fs::canonicalize(&parent).unwrap())
+    );
+    fs::remove_dir(&archive).unwrap();
+    fs::remove_dir(&parent).unwrap();
+    assert_eq!(
+        picker::directory(&reopened.home),
+        Some(fs::canonicalize(&root.0).unwrap())
+    );
+}

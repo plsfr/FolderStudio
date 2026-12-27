@@ -18,15 +18,15 @@
 ## Getting started
 
 1. **Download and run** `FolderStudio.exe`. No installation is needed. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
-2. **Choose folders** or drag them into the window.
+2. **Click the folder bar** to open the Windows folder picker, or drop a folder into the window. Choose one folder at a time; the picker remembers your last location.
 3. **Pick a color and an icon.** Search the built-in collection by name or category.
-4. **Click Apply** to update File Explorer. You can apply another design to the same selection.
+4. **Click Apply** to update File Explorer. After success, the selection clears so you can choose the next folder. Your color and symbol settings stay in place.
 
 Use the **EN / RU** selector in the top-right corner to change language. English is selected on first launch.
 
 Choose **Nunito**, **Rubik** or **Manrope** in Settings. Your last appearance and font are saved automatically.
 
-Use **Undo** to reverse the last change or **Restore** to bring back the original folder appearance.
+Reselect a folder to change it again, use **Undo** to reverse its last change or **Restore** to bring back its original appearance. You can also reopen a folder from **History**.
 
 **System folders require administrator access.** For the most reliable experience, we recommend always starting Folder Studio with **Run as administrator**. When started normally, the app can request Windows UAC approval for a folder operation that needs elevated rights.
 
@@ -89,15 +89,15 @@ Windows 10 и 11 · x64 · Переносимая версия
 ### Как пользоваться
 
 1. **Скачайте и запустите** `FolderStudio.exe`. Установка приложения не нужна. Для работы требуется [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
-2. **Выберите папки** или перетащите их в окно.
+2. **Нажмите на строку папки**, чтобы открыть Проводник, или перетащите папку в окно. Выбирается одна папка; последнее расположение запоминается.
 3. **Выберите цвет и значок.** Найдите значок во встроенном каталоге по названию или категории.
-4. **Нажмите «Применить»**, чтобы обновить вид папок в Проводнике. Можно сразу выбрать другое оформление для тех же папок.
+4. **Нажмите «Применить»**, чтобы обновить вид папки в Проводнике. После успешного применения выбор очистится для следующей папки. Цвет и параметры значка сохранятся.
 
 Переключатель **EN / RU** в правом верхнем углу меняет язык приложения. При первом запуске выбран английский.
 
 В настройках можно выбрать **Nunito**, **Rubik** или **Manrope**. Последнее оформление и выбранный шрифт сохраняются автоматически.
 
-**«Отменить»** возвращает предыдущее оформление, **«Восстановить»** — исходный вид папки.
+Повторно выберите папку, чтобы изменить её снова. **«Отменить»** возвращает её предыдущее оформление, **«Восстановить»** — исходный вид. Открыть папку для редактирования можно и через **«Историю»**.
 
 **Для изменения системных папок нужны права администратора.** Для стабильной работы рекомендуем всегда запускать Folder Studio через **«Запуск от имени администратора»**. При обычном запуске приложение может запросить подтверждение UAC для операции, требующей дополнительных прав.
 

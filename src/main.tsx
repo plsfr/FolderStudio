@@ -22,10 +22,10 @@ import '@fontsource/manrope/cyrillic-400.css'
 import '@fontsource/manrope/cyrillic-600.css'
 import './style.css'
 
-type Modal='folder'|'symbol'|'paths'|'history'|'settings'|'results'|null
+type Modal='folder'|'symbol'|'history'|'settings'|'results'|null
 type Initial={settings:Settings|null;history:Entry[];windows:boolean;menu:boolean;administrator:boolean;folders:string[]}
 type Action='restore'|'undo'|{apply:Style}|{previous:string}
-const title:Record<NonNullable<Modal>,string>={folder:'Цвет папки',symbol:'Цвет значка',paths:'Выбранные папки',history:'История',settings:'Настройки',results:'Результаты'}
+const title:Record<NonNullable<Modal>,string>={folder:'Цвет папки',symbol:'Цвет значка',history:'История',settings:'Настройки',results:'Результаты'}
 const sizes=[16,24,32,48,64]
 const message=(e:unknown)=>String(e).replace('Protected folder. Select a personal subfolder.','Защищённая папка. Выберите личную папку.').replace('No matching backup. If the folder moved, select it at its new location.','Нет резервной копии. Если папка перемещена, выберите её по новому пути.').replace('desktop.ini changed outside Folder Studio. Review the backup before restoring.','Файл desktop.ini изменён другой программой. Проверьте резервную копию.').replace('Only local fixed drives are supported.','Поддерживаются только локальные диски.').replace('Links and junctions are blocked.','Ссылки и точки соединения не поддерживаются.')
 function Dialog({heading,children,close,wide=false}:{heading:string;children:ReactNode;close:()=>void;wide?:boolean}){
@@ -45,6 +45,10 @@ function App(){
   const [administrator,setAdministrator]=useState(false)
   const [images,setImages]=useState<string[]>([])
   const [paths,setPaths]=useState<string[]>([])
+  const [picking,setPicking]=useState(false)
+  const operationBusy=useRef(false)
+  const pickerBusy=useRef(false)
+  const selectionRevision=useRef(0)
   const [history,setHistory]=useState<Entry[]>([])
   const [dialog,open]=useState<Modal>(null)
   const [info,setInfo]=useState('')
@@ -65,17 +69,26 @@ function App(){
   const saveQueue=useRef(Promise.resolve())
   const previewQueue=useRef({busy:false,pending:null as Style|null,revision:0})
   const loadPaths=async (vals:string[])=>{
-    if(!vals.length)return
+    if(!vals.length||operationBusy.current)return
+    const revision=++selectionRevision.current
     try{
-      const checked=await invoke<string[]>('select',{paths:vals})
-      setPaths(prev=>Array.from(new Set([...prev,...checked])))
+      const checked=await invoke<string[]>('select',{paths:vals.slice(0,1)})
+      if(revision!==selectionRevision.current||operationBusy.current)return
+      setPaths(checked.slice(0,1))
       setInfo('')
     }catch(e){fail(e)}
   }
-  async function browse(){try{await loadPaths(await invoke<string[]>('browse'))}catch(e){fail(e)}}
+  async function browse(){
+    if(pickerBusy.current||operationBusy.current)return
+    pickerBusy.current=true;setPicking(true)
+    try{await loadPaths(await invoke<string[]>('browse'))}
+    catch(e){fail(e)}
+    finally{pickerBusy.current=false;setPicking(false)}
+  }
   useEffect(()=>{
     invoke<Initial>('initial').then(v=>{
-      setStock(v.windows);setMenu(v.menu);setAdministrator(v.administrator);setHistory(v.history);setPaths(v.folders)
+      setStock(v.windows);setMenu(v.menu);setAdministrator(v.administrator);setHistory(v.history)
+      void loadPaths(v.folders)
       const next={...initialSettings,...v.settings}
       if(!next.centered){
         next.centered=true
@@ -131,15 +144,17 @@ function App(){
     update({style:dialog==='folder'?{...s,color:c}:{...s,tint:c,original:false},colors:recently(settings.colors,c,32)})
   }
   async function run(action:Action,folders=paths){
-    if(working||!folders.length)return
+    if(operationBusy.current||pickerBusy.current||!folders.length)return
+    operationBusy.current=true;selectionRevision.current++
     close();setTotal(folders.length);setReports([]);setInfo('')
     try{
       const [rows,entries]=await invoke<[Report[],Entry[]]>('batch',{paths:folders,action})
       setHistory(entries);setReports(rows)
       const count=rows.filter(r=>!r.error).length
+      if(typeof action==='object'&&'apply' in action&&rows.length===folders.length&&count===folders.length)setPaths([])
       setInfo('progress|'+count+'|'+folders.length+'|'+(rows.length<folders.length))
       if(count!==rows.length||folders.length>1)open('results')
-    }catch(e){fail(e)}finally{setTotal(0)}
+    }catch(e){fail(e)}finally{operationBusy.current=false;setTotal(0)}
   }
   async function exportFile(){try{await invoke('export',{style:s})}catch(e){fail(e)}}
   function slider(key:'contrast'|'opacity'|'size'|'x'|'y',name:string,min:number,max:number,unit=''){
@@ -156,12 +171,10 @@ function App(){
       <button title={t("Настройки")} onClick={()=>open('settings')}><Icon name="gear"/></button>
     </header>
     <div className="row folders">
-      <button className="path" title={paths.join('\n')||t('Выберите папки')} onClick={()=>paths.length?open('paths'):browse()}>
-        <Icon name="folder" size={20}/><span className="ellipsis">{paths.length?paths[0]:t('Выберите папки или перетащите их сюда')}</span>
-        {paths.length>1&&<span className="count">+{paths.length-1}</span>}{paths.length>0&&<Icon name="caret-down" size={14}/>}
+      <button className="path" aria-label={t('Выбрать папку')} title={paths[0]||t('Выбрать папку')} disabled={working||picking} onClick={browse}>
+        <Icon name="folder" size={20}/><span className="ellipsis">{paths[0]||t('Выберите папку или перетащите её сюда')}</span>
+        <Icon name="folder-open" size={18}/>
       </button>
-      {paths.length>0&&<button title={t("Очистить выбор")} onClick={()=>setPaths([])}><Icon name="x" size={15}/></button>}
-      <button onClick={browse}><Icon name="folder-plus"/>{t(paths.length?'Добавить':'Выбрать папку')}</button>
     </div>
     <main>
       <section className="editor">
@@ -195,14 +208,13 @@ function App(){
       <button onClick={()=>exportFile()}><Icon name="download-simple"/>ICO</button>
       <span className="spacer"/>
       {working?<><progress max={total} value={reports.length}/><small>{reports.length} / {total}</small><button onClick={()=>invoke('cancel')}>{settings.language==='ru'?'Отмена':'Cancel'}</button></>:<>
-        <button disabled={!paths.length} onClick={()=>run('undo')} title={t("Отменить последнее изменение")}><Icon name="arrow-counter-clockwise"/>{t("Отменить")}</button>
-        <button disabled={!paths.length} onClick={()=>run('restore')}>{t("Восстановить")}</button>
-        <button className="primary" disabled={!paths.length} onClick={()=>run({apply:s})}><Icon name="check"/>{t("Применить")}</button>
+        <button disabled={!paths.length||picking} onClick={()=>run('undo')} title={t("Отменить последнее изменение")}><Icon name="arrow-counter-clockwise"/>{t("Отменить")}</button>
+        <button disabled={!paths.length||picking} onClick={()=>run('restore')}>{t("Восстановить")}</button>
+        <button className="primary" disabled={!paths.length||picking} onClick={()=>run({apply:s})}><Icon name="check"/>{t("Применить")}</button>
       </>}
     </footer>
-    {dialog&&<Dialog heading={title[dialog]} close={close} wide={['history','results','paths'].includes(dialog)}>
+    {dialog&&<Dialog heading={title[dialog]} close={close} wide={['history','results'].includes(dialog)}>
       {(dialog==='folder'||dialog==='symbol')&&<Picker key={dialog} value={dialog==='folder'?color:colorInk} change={setColor} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/>}
-      {dialog==='paths'&&<><div className="list">{paths.map(p=><div key={p} className="item row"><span className="wrap">{p}</span><button title={t("Убрать")} onClick={()=>setPaths(paths.filter(v=>v!==p))}><Icon name="x"/></button></div>)}</div><button onClick={browse}><Icon name="plus"/>{t("Добавить папки")}</button></>}
       {dialog==='settings'&&<div className="options">
         <div className="row"><span>{t('Права')}</span><span className="spacer"/><span>{t(administrator?'Администратор':'Обычный пользователь')}</span></div>
         <label className="row">{t("Тема")}<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">{t("Тёмная")}</option><option value="light">{t("Светлая")}</option><option value="system">{t("Системная")}</option></select></label>
