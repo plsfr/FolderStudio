@@ -3,6 +3,8 @@ import {createContext,useContext} from 'react'
 export type Language='en'|'ru'
 export const LanguageContext=createContext<Language>('en')
 const english:Record<string,string>={
+ 'Настройки оформления':'Appearance controls',
+ 'Права':'Access','Администратор':'Administrator','Обычный пользователь':'Standard user',
  'Цвет папки':'Folder color','Цвет значка':'Symbol color','Выбранные папки':'Selected folders',
  'Пресеты':'Presets','История':'History','Настройки':'Settings','Импорт изображения':'Import image',
  'Результаты':'Results','Сохранить пресет':'Save preset','Переименовать':'Rename','Создать копию':'Duplicate',
@@ -48,6 +50,13 @@ const english:Record<string,string>={
  'Бренды':'Brands','Другие символы':'Other symbols'
 }
 const russianErrors:Record<string,string>={
+ 'Administrator permission is required. Confirm the Windows UAC prompt.':'Нужны права администратора. Подтвердите запрос UAC в Windows.',
+ 'Administrator request was cancelled':'Запрос прав администратора отменён',
+ 'Administrator operation could not finish. Run Folder Studio as administrator with the same Windows account.':'Не удалось завершить операцию. Запустите Folder Studio от имени администратора под той же учётной записью Windows.',
+ 'The administrator must use the same Windows account':'Используйте ту же учётную запись Windows для запуска с правами администратора',
+ 'Select a folder, not a drive root':'Выберите папку, а не корень диска',
+ "Folder Studio's data directory cannot be customized":'Нельзя изменять папку данных Folder Studio',
+ 'desktop.ini has unsupported file attributes':'У файла desktop.ini неподдерживаемые атрибуты',
  'Another operation is running':'Уже выполняется другая операция',
  'Choose an absolute local path':'Выберите полный путь к локальной папке',
  'Wrong file type':'Неподходящий тип файла',

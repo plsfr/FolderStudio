@@ -23,7 +23,7 @@ import '@fontsource/manrope/cyrillic-600.css'
 import './style.css'
 
 type Modal='folder'|'symbol'|'paths'|'history'|'settings'|'results'|null
-type Initial={settings:Settings|null;history:Entry[];windows:boolean;menu:boolean;folders:string[]}
+type Initial={settings:Settings|null;history:Entry[];windows:boolean;menu:boolean;administrator:boolean;folders:string[]}
 type Action='restore'|'undo'|{apply:Style}|{previous:string}
 const title:Record<NonNullable<Modal>,string>={folder:'Цвет папки',symbol:'Цвет значка',paths:'Выбранные папки',history:'История',settings:'Настройки',results:'Результаты'}
 const sizes=[16,24,32,48,64]
@@ -42,6 +42,7 @@ function App(){
   const [ready,setReady]=useState(false)
   const [stock,setStock]=useState(true)
   const [menu,setMenu]=useState(false)
+  const [administrator,setAdministrator]=useState(false)
   const [images,setImages]=useState<string[]>([])
   const [paths,setPaths]=useState<string[]>([])
   const [history,setHistory]=useState<Entry[]>([])
@@ -74,7 +75,7 @@ function App(){
   async function browse(){try{await loadPaths(await invoke<string[]>('browse'))}catch(e){fail(e)}}
   useEffect(()=>{
     invoke<Initial>('initial').then(v=>{
-      setStock(v.windows);setMenu(v.menu);setHistory(v.history);setPaths(v.folders)
+      setStock(v.windows);setMenu(v.menu);setAdministrator(v.administrator);setHistory(v.history);setPaths(v.folders)
       const next={...initialSettings,...v.settings}
       if(!next.centered){
         next.centered=true
@@ -85,7 +86,7 @@ function App(){
       if(!v.windows)next.style={...next.style,template:'classic'}
       setSettings(next);setReady(true)
     }).catch(fail)
-    const listeners=[listen<string[]>('folders',e=>loadPaths(e.payload)),listen<Report>('progress',e=>setReports(old=>[...old,e.payload])),listen('busy',()=>setInfo('Дождитесь окончания операции или отмените её.'))]
+    const listeners=[listen<string[]>('folders',e=>loadPaths(e.payload)),listen<Report>('progress',e=>setReports(old=>[...old,e.payload])),listen('busy',()=>setInfo('Дождитесь окончания операции или отмените её.')),listen('elevation',()=>setInfo('Administrator permission is required. Confirm the Windows UAC prompt.'))]
     return ()=>{listeners.forEach(l=>l.then(unlisten=>unlisten()))}
   },[])
   useEffect(()=>{
@@ -168,7 +169,7 @@ function App(){
           <div className="big"><img alt={t("Предпросмотр папки")} src={current} style={{width:size===256?'100%':size,height:size===256?'100%':size}}/></div>
           <div className="row scales">{sizes.map((n,i)=><button key={n} className={n===size?'selected':''} title={n+' × '+n} onClick={()=>setSize(n===size?256:n)}><img src={images[i+1]} width={n} height={n} alt={n+' px'}/></button>)}</div>
         </div>
-        <div className="controls">
+        <div className="controls" role="region" aria-label={t('Настройки оформления')} tabIndex={0}>
           {!whole&&<><div className="row"><b>{t("Цвет папки")}</b><span className="spacer"/><button className="color" onClick={()=>open('folder')}><span className="chip" style={{background:color}}/>{color}<Icon name="caret-down" size={13}/></button></div>
           <div className="quick">{palettes[0].map(c=><button key={c} title={c} aria-label={c} className={color===c?'chosen':''} style={{background:c}} onClick={()=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})}/>)}</div><Picker value={color} change={c=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/></>}
           <div className="row symbol-head"><b>{t(whole?'Изображение':'Значок')}</b><span className="spacer"/><button onClick={()=>setFocus(v=>v+1)}><Icon name="magnifying-glass" size={15}/>{t("Выбрать значок")}</button>
@@ -203,6 +204,7 @@ function App(){
       {(dialog==='folder'||dialog==='symbol')&&<Picker key={dialog} value={dialog==='folder'?color:colorInk} change={setColor} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/>}
       {dialog==='paths'&&<><div className="list">{paths.map(p=><div key={p} className="item row"><span className="wrap">{p}</span><button title={t("Убрать")} onClick={()=>setPaths(paths.filter(v=>v!==p))}><Icon name="x"/></button></div>)}</div><button onClick={browse}><Icon name="plus"/>{t("Добавить папки")}</button></>}
       {dialog==='settings'&&<div className="options">
+        <div className="row"><span>{t('Права')}</span><span className="spacer"/><span>{t(administrator?'Администратор':'Обычный пользователь')}</span></div>
         <label className="row">{t("Тема")}<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">{t("Тёмная")}</option><option value="light">{t("Светлая")}</option><option value="system">{t("Системная")}</option></select></label>
         <label className="row">{t("Шрифт")}<select aria-label={t("Шрифт")} value={settings.font} onChange={e=>update({font:e.target.value as FontName})}>{Object.entries(fonts).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
         <label className="row">{t("Шаблон")}<select value={s.template} onChange={e=>change({template:e.target.value as Style['template']})}><option disabled={!stock} value="windows">Windows</option><option value="classic">{t("Классический")}</option></select></label>

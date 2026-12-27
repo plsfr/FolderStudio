@@ -9,7 +9,113 @@ use std::{
 };
 use windows_sys::Win32::{Storage::FileSystem::*, System::Registry::*, UI::Shell::*};
 
-fn wide(s: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {
+pub struct Handle(pub windows_sys::Win32::Foundation::HANDLE);
+impl Drop for Handle {
+    fn drop(&mut self) {
+        unsafe {
+            windows_sys::Win32::Foundation::CloseHandle(self.0);
+        }
+    }
+}
+fn process_token() -> Result<Handle> {
+    use windows_sys::Win32::{Security::TOKEN_QUERY, System::Threading::*};
+    let mut token = null_mut();
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        return Err(error());
+    }
+    Ok(Handle(token))
+}
+pub fn elevated() -> Result<bool> {
+    use windows_sys::Win32::Security::*;
+    let token = process_token()?;
+    let mut value = TOKEN_ELEVATION::default();
+    let mut size = 0;
+    if unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevation,
+            (&mut value as *mut TOKEN_ELEVATION).cast(),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut size,
+        )
+    } == 0
+    {
+        return Err(error());
+    }
+    Ok(value.TokenIsElevated != 0)
+}
+pub fn user_sid() -> Result<Vec<u8>> {
+    use windows_sys::Win32::Security::*;
+    let token = process_token()?;
+    let mut size = 0;
+    unsafe {
+        GetTokenInformation(token.0, TokenUser, null_mut(), 0, &mut size);
+    }
+    if size == 0 || size > 65536 {
+        return Err("Cannot read the Windows account identity".into());
+    }
+    let mut buffer = vec![0usize; (size as usize).div_ceil(std::mem::size_of::<usize>())];
+    if unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenUser,
+            buffer.as_mut_ptr().cast(),
+            size,
+            &mut size,
+        )
+    } == 0
+    {
+        return Err(error());
+    }
+    let user = unsafe { &*buffer.as_ptr().cast::<TOKEN_USER>() };
+    if unsafe { IsValidSid(user.User.Sid) } == 0 {
+        return Err("Invalid Windows account identity".into());
+    }
+    let len = unsafe { GetLengthSid(user.User.Sid) };
+    Ok(unsafe { std::slice::from_raw_parts(user.User.Sid.cast::<u8>(), len as usize) }.to_vec())
+}
+pub fn permission_error(message: &str) -> bool {
+    message.contains("os error 5")
+        || message.contains("os error 1314")
+        || message.contains("0x80070005")
+}
+/// Ask the filesystem for the access this operation will need; do not change ACLs.
+pub fn needs_elevation(folder: &Path) -> bool {
+    let open = |path: &Path, access| {
+        fs::OpenOptions::new()
+            .access_mode(access)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(path)
+    };
+    if let Err(e) = open(folder, FILE_ADD_FILE | FILE_WRITE_ATTRIBUTES) {
+        return matches!(e.raw_os_error(), Some(5 | 1314));
+    }
+    let ini = folder.join("desktop.ini");
+    if ini.exists() {
+        if let Err(e) = open(&ini, FILE_WRITE_DATA | FILE_WRITE_ATTRIBUTES | DELETE) {
+            return matches!(e.raw_os_error(), Some(5 | 1314));
+        }
+    }
+    false
+}
+pub fn operation_lock(home: &Path) -> Result<fs::File> {
+    fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .share_mode(0)
+        .open(home.join("folders.lock"))
+        .map_err(|e| {
+            if matches!(e.raw_os_error(), Some(32 | 33)) {
+                "Another operation is running".into()
+            } else {
+                e.to_string()
+            }
+        })
+}
+
+pub(crate) fn wide(s: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {
     s.as_ref().encode_wide().chain(Some(0)).collect()
 }
 fn error() -> String {
@@ -96,45 +202,12 @@ pub fn display(p: &Path) -> String {
 pub fn target(input: &str, home: &Path) -> Result<PathBuf> {
     let path = canonical(input, true)?;
     let normal = display(&path).to_lowercase();
-    let user = std::env::var("USERPROFILE")
-        .unwrap_or_default()
-        .to_lowercase();
-    let temp = std::env::temp_dir().to_string_lossy().to_lowercase();
-    let temporary = normal.starts_with(&(temp.trim_end_matches('\\').to_string() + "\\"));
-    let protected = [
-        "SystemRoot",
-        "ProgramFiles",
-        "ProgramFiles(x86)",
-        "ProgramData",
-        "LOCALAPPDATA",
-        "APPDATA",
-    ]
-    .iter()
-    .filter_map(|k| std::env::var(k).ok())
-    .map(|s| s.to_lowercase())
-    .any(|p| normal == p || normal.starts_with(&(p + "\\")));
-    if path.parent().is_none()
-        || normal == user
-        || normal == temp
-        || normal.starts_with(&display(home).to_lowercase())
-        || (!temporary
-            && (protected
-                || normal.split('\\').any(|n| {
-                    matches!(
-                        n,
-                        "windows"
-                            | "program files"
-                            | "program files (x86)"
-                            | "programdata"
-                            | "appdata"
-                            | "$recycle.bin"
-                            | "system volume information"
-                    )
-                })))
-        || normal.ends_with("\\users")
-        || attrs(&path)? & FILE_ATTRIBUTE_SYSTEM != 0
-    {
-        return Err("Protected folder. Select a personal subfolder.".into());
+    let data = display(home).to_lowercase();
+    if path.parent().is_none() {
+        return Err("Select a folder, not a drive root".into());
+    }
+    if normal == data || normal.starts_with(&(data + "\\")) {
+        return Err("Folder Studio's data directory cannot be customized".into());
     }
     Ok(path)
 }
@@ -153,6 +226,25 @@ pub fn atomic(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
     let result = file.write_all(bytes).and_then(|_| file.sync_all());
     drop(file);
     let result = result.and_then(|_| {
+        if replace && path.exists() {
+            // ReplaceFile merges the original file's DACL and filesystem
+            // metadata instead of inheriting the temporary file's permissions.
+            return if unsafe {
+                ReplaceFileW(
+                    wide(path).as_ptr(),
+                    wide(&temp).as_ptr(),
+                    std::ptr::null(),
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null(),
+                )
+            } == 0
+            {
+                Err(Error::last_os_error())
+            } else {
+                Ok(())
+            };
+        }
         let flags = MOVEFILE_WRITE_THROUGH
             | if replace {
                 MOVEFILE_REPLACE_EXISTING
@@ -186,10 +278,20 @@ pub fn publish_icon(folder: &Path, icon: &str) -> Result<()> {
         iIconIndex: 0,
         ..Default::default()
     };
+    let ini = folder.join("desktop.ini");
+    let folder_attributes = attrs(folder)?;
+    let attributes = attrs(&ini)?;
+    if attributes & FILE_ATTRIBUTE_READONLY != 0 {
+        set_attrs(&ini, attributes & !FILE_ATTRIBUTE_READONLY)?;
+    }
     let hr = unsafe { SHGetSetFolderCustomSettings(&mut settings, path.as_ptr(), FCS_FORCEWRITE) };
+    let restored = set_attrs(&ini, attributes);
+    let restored_folder = set_attrs(folder, folder_attributes);
     if hr < 0 {
         return Err(format!("Windows Shell: 0x{:08X}", hr as u32));
     }
+    restored?;
+    restored_folder?;
     Ok(())
 }
 pub fn refresh(folder: &Path) {

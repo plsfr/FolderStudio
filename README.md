@@ -28,12 +28,18 @@ Choose **Nunito**, **Rubik** or **Manrope** in Settings. Your last appearance an
 
 Use **Undo** to reverse the last change or **Restore** to bring back the original folder appearance.
 
+**System folders require administrator access.** For the most reliable experience, we recommend always starting Folder Studio with **Run as administrator**. When started normally, the app can request Windows UAC approval for a folder operation that needs elevated rights.
+
+The preview stays visible while you scroll through the color and symbol controls.
+
 <details>
 <summary><strong>For developers</strong></summary>
 
 ### Build on Windows
 
 Folder Studio uses Tauri 2, Rust, React and Vite. The Rust backend renders ICO files and updates `desktop.ini` through the Windows Shell.
+
+Administrator operations run in a separate process of the same executable, restricted to typed folder appearance requests for the same Windows account. Requests are checked against their checksum. An operation lock protects the history and recovery journal across processes. Windows ACLs and ownership are preserved. Windows can still refuse access to resources that require permissions beyond administrator access.
 
 Install Node.js 22.24+, stable Rust for `x86_64-pc-windows-msvc`, Visual Studio Build Tools with C++ and the Windows SDK, and WebView2 Runtime.
 
@@ -93,12 +99,18 @@ Windows 10 и 11 · x64 · Переносимая версия
 
 **«Отменить»** возвращает предыдущее оформление, **«Восстановить»** — исходный вид папки.
 
+**Для изменения системных папок нужны права администратора.** Для стабильной работы рекомендуем всегда запускать Folder Studio через **«Запуск от имени администратора»**. При обычном запуске приложение может запросить подтверждение UAC для операции, требующей дополнительных прав.
+
+Предпросмотр остаётся на экране при прокрутке настроек цвета и значка.
+
 <details>
 <summary><strong>Для разработчиков</strong></summary>
 
 ### Сборка под Windows
 
 Folder Studio использует Tauri 2, Rust, React и Vite. Код на Rust создаёт ICO и обновляет `desktop.ini` через Windows Shell.
+
+Операции с правами администратора выполняются отдельным процессом того же EXE для той же учётной записи Windows. Проверяются тип запроса и его контрольная сумма. Межпроцессная блокировка защищает историю и журнал восстановления. Права доступа ACL и владелец папок сохраняются. Windows может отказать в доступе к ресурсам, для которых недостаточно прав администратора.
 
 Установите Node.js 22.24+, стабильный Rust для `x86_64-pc-windows-msvc`, Visual Studio Build Tools с C++ и Windows SDK, а также WebView2 Runtime.
 

@@ -114,6 +114,10 @@ form input{flex:1}
 button,input,select{font-family:inherit}
 .app{--surface:#202229;--panel:#292c35;--field:#1b1e25;--line:#3a3f4b;--accent:#b4c4ff}
 .editor{scrollbar-gutter:stable}
+.editor{overflow:hidden;scrollbar-gutter:auto}
+.editor .preview{flex:0 0 clamp(180px,30vh,280px);height:auto;min-height:180px;max-height:280px}
+.editor .controls{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-gutter:stable;overscroll-behavior:contain}
+@media(max-height:700px){.editor .preview{flex-basis:160px;min-height:160px}}
 .preview{flex:none;height:215px;min-height:180px;max-height:240px}
 .quick{grid-template-columns:repeat(7,1fr);gap:8px}
 .quick button{height:25px;aspect-ratio:auto}

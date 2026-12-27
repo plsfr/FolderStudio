@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ini;
+mod operations;
 mod render;
 mod stock;
 mod store;
@@ -102,6 +103,7 @@ struct Initial {
     history: Vec<Entry>,
     windows: bool,
     menu: bool,
+    administrator: bool,
     folders: Vec<String>,
 }
 #[tauri::command]
@@ -132,6 +134,7 @@ async fn initial(data: State<'_, Data>) -> Result<Initial> {
             history,
             windows: stock::available(),
             menu: win::menu(None)?,
+            administrator: win::elevated()?,
             folders,
         })
     })
@@ -226,9 +229,17 @@ async fn batch(
 ) -> Result<(Vec<Report>, Vec<Entry>)> {
     let s = data.inner().clone();
     worker(move || {
-        let results = s.batch(paths, action, |r| {
-            let _ = app.emit("progress", r);
-        })?;
+        let results = operations::batch(
+            &s,
+            paths,
+            action,
+            |r| {
+                let _ = app.emit("progress", r);
+            },
+            || {
+                let _ = app.emit("elevation", ());
+            },
+        )?;
         let entries = s.db.lock().unwrap().history.clone();
         Ok((results, entries))
     })
@@ -248,7 +259,7 @@ fn uninstall(restore: bool) -> Result<()> {
         let s = Store::local()?;
         let paths = s.active();
         if !paths.is_empty()
-            && s.batch(paths, Action::Restore, |_| {})?
+            && operations::batch(&s, paths, Action::Restore, |_| {}, || {})?
                 .iter()
                 .any(|r| r.error.is_some())
         {
@@ -258,6 +269,15 @@ fn uninstall(restore: bool) -> Result<()> {
     Ok(())
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--folder-operation") {
+        let args = std::env::args().collect::<Vec<_>>();
+        let result = if args.len() == 4 {
+            operations::worker(&args[2], &args[3])
+        } else {
+            Err("Invalid administrator operation".into())
+        };
+        std::process::exit(result.is_err() as i32);
+    }
     match std::env::args().nth(1).as_deref() {
         Some("--restore-all") => std::process::exit(uninstall(true).is_err() as i32),
         Some("--remove-menu") => std::process::exit(uninstall(false).is_err() as i32),

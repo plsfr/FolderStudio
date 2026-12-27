@@ -22,7 +22,7 @@ impl Drop for Sandbox {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn sample() -> Style {
+pub(crate) fn sample() -> Style {
     Style {
         template: "windows".into(),
         color: "#749aff".into(),
@@ -139,7 +139,7 @@ fn windows_batch() {
         .error
         .is_some());
     assert_eq!(fs::read(&ini).unwrap(), b"external");
-    assert!(win::target("C:\\Windows", &s.home).is_err());
+    assert!(win::target(&std::env::var("SystemRoot").unwrap(), &s.home).is_ok());
     assert!(win::target("..\\folder", &s.home).is_err());
     assert!(win::target(r"\\host\share", &s.home).is_err());
 }
@@ -309,4 +309,83 @@ fn language_defaults_and_roundtrips() {
         .unwrap()
         .validate()
         .is_err());
+}
+
+#[test]
+fn system_attributes_and_readonly_ini_restore() {
+    use windows_sys::Win32::Storage::FileSystem::*;
+    let root = Sandbox::new("system-attributes");
+    let folder = root.0.join("Windows");
+    fs::create_dir(&folder).unwrap();
+    let ini = folder.join("desktop.ini");
+    let original = b"[.ShellClassInfo]\r\nInfoTip=Original\r\n[ViewState]\r\nMode=1\r\n";
+    fs::write(&ini, original).unwrap();
+    win::set_attrs(&folder, FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_READONLY).unwrap();
+    win::set_attrs(
+        &ini,
+        FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM,
+    )
+    .unwrap();
+    let folder_attributes = win::attrs(&folder).unwrap();
+    let file_attributes = win::attrs(&ini).unwrap();
+    let file_identity = win::identity(&ini).unwrap();
+    let store = Store::open(root.0.join("data")).unwrap();
+    let paths = vec![win::display(&folder)];
+    assert!(win::target(&paths[0], &store.home).is_ok());
+    for symbol in ["6:tech-x64", "6:tech-x86"] {
+        let style = Style {
+            symbol: symbol.into(),
+            ..sample()
+        };
+        let reports = store
+            .batch(paths.clone(), Action::Apply(style), |_| {})
+            .unwrap();
+        assert_eq!(reports[0].error, None);
+        assert_eq!(win::attrs(&ini).unwrap() & 7, file_attributes & 7);
+        assert_eq!(win::identity(&ini).unwrap(), file_identity);
+    }
+    assert_eq!(
+        store.batch(paths, Action::Restore, |_| {}).unwrap()[0].error,
+        None
+    );
+    assert_eq!(fs::read(&ini).unwrap(), original);
+    assert_eq!(win::identity(&ini).unwrap(), file_identity);
+    assert_eq!(win::attrs(&ini).unwrap() & 7, file_attributes & 7);
+    assert_eq!(win::attrs(&folder).unwrap(), folder_attributes);
+    win::set_attrs(&ini, FILE_ATTRIBUTE_NORMAL).unwrap();
+    win::set_attrs(&folder, FILE_ATTRIBUTE_NORMAL).unwrap();
+}
+
+#[test]
+fn store_lock_and_stale_instances() {
+    let root = Sandbox::new("concurrency");
+    let folder = root.0.join("folder");
+    fs::create_dir(&folder).unwrap();
+    let home = root.0.join("data");
+    let first = Store::open(home.clone()).unwrap();
+    let second = Store::open(home.clone()).unwrap();
+    let paths = vec![win::display(&folder)];
+    {
+        let _lock = win::operation_lock(&home).unwrap();
+        assert!(second
+            .batch(paths.clone(), Action::Apply(sample()), |_| {})
+            .is_err());
+    }
+    assert_eq!(
+        first
+            .batch(paths.clone(), Action::Apply(sample()), |_| {})
+            .unwrap()[0]
+            .error,
+        None
+    );
+    assert_eq!(
+        second
+            .batch(paths.clone(), Action::Restore, |_| {})
+            .unwrap()[0]
+            .error,
+        None
+    );
+    assert!(!folder.join("desktop.ini").exists());
+    assert!(win::target(&win::display(&home), &home).is_err());
+    assert!(win::target("C:\\", &home).is_err());
 }

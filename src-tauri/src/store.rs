@@ -6,7 +6,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    io::{ErrorKind, Read},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -81,11 +81,12 @@ impl Snapshot {
                         & !(FILE_ATTRIBUTE_HIDDEN
                             | FILE_ATTRIBUTE_ARCHIVE
                             | FILE_ATTRIBUTE_SYSTEM
+                            | FILE_ATTRIBUTE_READONLY
                             | FILE_ATTRIBUTE_NORMAL
                             | FILE_ATTRIBUTE_NOT_CONTENT_INDEXED)
                         != 0
                 {
-                    return Err("desktop.ini is read-only or has unsupported attributes".into());
+                    return Err("desktop.ini has unsupported file attributes".into());
                 }
                 win::identity(&ini)?;
                 Ok(Self {
@@ -123,19 +124,48 @@ impl Snapshot {
         (hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())).then(|| path.to_owned())
     }
     fn matches(&self, other: &Self) -> bool {
-        self.ini == other.ini && self.dir & 1 == other.dir & 1 && self.attr & 6 == other.attr & 6
+        self.ini == other.ini && self.dir & 7 == other.dir & 7 && self.attr & 7 == other.attr & 7
     }
     fn write(&self, path: &Path, existing: bool) -> Result<()> {
         let file = path.join("desktop.ini");
-        if let Some(data) = &self.ini {
-            win::atomic(&file, data, existing)?;
-            win::set_attrs(&file, self.attr)?;
+        let previous = if existing {
+            Some(win::attrs(&file)?)
+        } else {
+            None
+        };
+        if let Some(flags) = previous.filter(|flags| flags & FILE_ATTRIBUTE_READONLY != 0) {
+            win::set_attrs(&file, flags & !FILE_ATTRIBUTE_READONLY)?;
+        }
+        let result = if let Some(data) = &self.ini {
+            // Keep the existing file object: replacing it can merge its ACL
+            // with inherited permissions and change its owner. The durable
+            // recovery journal protects this write against interruption.
+            let written = if existing {
+                (|| -> std::io::Result<()> {
+                    let mut handle = fs::OpenOptions::new().write(true).open(&file)?;
+                    handle.write_all(data)?;
+                    handle.set_len(data.len() as u64)?;
+                    handle.sync_all()
+                })()
+                .map_err(|e| e.to_string())
+            } else {
+                win::atomic(&file, data, false)
+            };
+            written.and_then(|_| win::set_attrs(&file, self.attr))
         } else if existing {
-            fs::remove_file(file).map_err(|e| e.to_string())?;
+            fs::remove_file(&file).map_err(|e| e.to_string())
+        } else {
+            Ok(())
+        };
+        if let Err(error) = result {
+            if let Some(flags) = previous {
+                let _ = win::set_attrs(&file, flags);
+            }
+            return Err(error);
         }
         let attrs = win::attrs(path)?;
-        if attrs & 1 != self.dir & 1 {
-            win::set_attrs(path, attrs & !1 | self.dir & 1)?;
+        if attrs & 7 != self.dir & 7 {
+            win::set_attrs(path, attrs & !7 | self.dir & 7)?;
         }
         Ok(())
     }
@@ -159,11 +189,18 @@ pub struct Store {
     pub busy: AtomicBool,
     pub settings: Mutex<()>,
 }
+pub struct BusyGuard<'a>(&'a AtomicBool);
+impl Drop for BusyGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
 impl Store {
     pub fn open(home: PathBuf) -> Result<Self> {
         for dir in ["generated", "cache", "backups", "presets"] {
             fs::create_dir_all(home.join(dir)).map_err(|e| e.to_string())?;
         }
+        let _lock = win::operation_lock(&home)?;
         let mut db: Db = if home.join("folders.db").exists() {
             load(&home.join("folders.db"))?
         } else {
@@ -171,13 +208,19 @@ impl Store {
         };
         db.migrate();
         let store = Self {
-            home,
+            home: home.clone(),
             db: Mutex::new(db),
             busy: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
             settings: Mutex::new(()),
         };
-        store.recover()?;
+        if let Err(error) = store.recover() {
+            // Recovery that needs protected-folder access is completed by the
+            // same scoped administrator worker as the next requested operation.
+            if !win::permission_error(&error) {
+                return Err(error);
+            }
+        }
         Ok(store)
     }
     pub fn local() -> Result<Self> {
@@ -185,6 +228,30 @@ impl Store {
             PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing LocalAppData")?)
                 .join("FolderStudio"),
         )
+    }
+    pub fn reload(&self) -> Result<()> {
+        let _lock = win::operation_lock(&self.home)?;
+        let mut db: Db = if self.home.join("folders.db").exists() {
+            load(&self.home.join("folders.db"))?
+        } else {
+            Db::default()
+        };
+        db.migrate();
+        *self.db.lock().unwrap() = db;
+        Ok(())
+    }
+    pub fn begin(&self) -> Result<BusyGuard<'_>> {
+        if self.busy.swap(true, Ordering::AcqRel) {
+            return Err("Another operation is running".into());
+        }
+        self.cancel.store(false, Ordering::Release);
+        Ok(BusyGuard(&self.busy))
+    }
+    pub fn pending_needs_elevation(&self) -> bool {
+        let pending = self.home.join("pending.json");
+        load::<Pending>(&pending)
+            .ok()
+            .is_some_and(|p| win::needs_elevation(Path::new(&p.change.path)))
     }
     pub fn asset(&self, dir: &str, name: &str, data: &[u8]) -> Result<()> {
         let path = self.home.join(dir).join(name);
@@ -414,22 +481,27 @@ impl Store {
         &self,
         paths: Vec<String>,
         action: Action,
+        progress: impl FnMut(&Report),
+    ) -> Result<Vec<Report>> {
+        let _busy = self.begin()?;
+        self.batch_inner(paths, action, progress)
+    }
+    pub(crate) fn batch_inner(
+        &self,
+        paths: Vec<String>,
+        action: Action,
         mut progress: impl FnMut(&Report),
     ) -> Result<Vec<Report>> {
         if paths.is_empty() || paths.len() > 10000 {
             return Err("Select 1–10,000 folders".into());
         }
-        if self.busy.swap(true, Ordering::AcqRel) {
-            return Err("Another operation is running".into());
+        let _lock = win::operation_lock(&self.home)?;
+        self.recover()?;
+        if self.home.join("folders.db").exists() {
+            let mut db: Db = load(&self.home.join("folders.db"))?;
+            db.migrate();
+            *self.db.lock().unwrap() = db;
         }
-        struct Guard<'a>(&'a AtomicBool);
-        impl Drop for Guard<'_> {
-            fn drop(&mut self) {
-                self.0.store(false, Ordering::Release)
-            }
-        }
-        let _guard = Guard(&self.busy);
-        self.cancel.store(false, Ordering::Release);
         let appearance = match &action {
             Action::Apply(s) => Some(self.prepare(s.clone())?),
             _ => None,
@@ -456,7 +528,7 @@ pub struct Appearance {
     icon: String,
     preview: String,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Apply(Style),
@@ -464,7 +536,7 @@ pub enum Action {
     Undo,
     Previous(String),
 }
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Report {
     pub path: String,
     pub error: Option<String>,
