@@ -1,0 +1,11 @@
+Russian icon labels and the bundled word lookup are adapted from FreeDict+WikDict eng-rus 2026.12.07.
+Copyright (C) 2002-2026 Wiktionary contributors.
+Copyright (C) 2014-2026 Karl Bartel (WikDict).
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+Source https://download.freedict.org/dictionaries/eng-rus/2026.12.07/
+https://www.wikdict.com/
+Wiktionary contributor histories https://en.wiktionary.org/w/index.php?title=WORD&action=history
+Changes made for Folder Studio: selected Russian senses, removed stress marks, added UI terminology and acronyms, composed icon labels.
+The adaptation in assets/translation-words.ru.json and assets/icon-names.ru.json is provided under CC BY-SA 4.0.
+Brand names are retained as proper names.

@@ -287,3 +287,26 @@ fn older_settings_receive_default_font() {
         .validate()
         .is_err());
 }
+
+#[test]
+fn language_defaults_and_roundtrips() {
+    let mut value = serde_json::json!({
+        "centered":true, "style":sample(), "theme":"dark", "density":50,
+        "colors":[], "recent":[], "favorites":[], "saved":[], "presets":[], "library":-1
+    });
+    let old: Settings = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(old.language, "en");
+    for language in ["en", "ru"] {
+        value["language"] = language.into();
+        let settings: Settings = serde_json::from_value(value.clone()).unwrap();
+        settings.validate().unwrap();
+        let roundtrip: Settings =
+            serde_json::from_slice(&serde_json::to_vec(&settings).unwrap()).unwrap();
+        assert_eq!(roundtrip.language, language);
+    }
+    value["language"] = "invalid".into();
+    assert!(serde_json::from_value::<Settings>(value)
+        .unwrap()
+        .validate()
+        .is_err());
+}

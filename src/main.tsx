@@ -1,8 +1,9 @@
+import {LanguageContext,translate,useI18n,type Language} from './i18n'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
-import {defaults,fonts,initialSettings,label,recently,type FontName,type Settings,type Style,type Entry,type Preset,type Report} from './model'
+import {defaults,fonts,initialSettings,recently,type FontName,type Settings,type Style,type Entry,type Report} from './model'
 import {Icon} from './icons'
 import {Picker} from './Picker'
 import {Catalog} from './Catalog'
@@ -21,22 +22,23 @@ import '@fontsource/manrope/cyrillic-400.css'
 import '@fontsource/manrope/cyrillic-600.css'
 import './style.css'
 
-type Modal='folder'|'symbol'|'paths'|'preset'|'history'|'settings'|'import'|'results'|'save'|'rename'|'duplicate'|null
+type Modal='folder'|'symbol'|'paths'|'history'|'settings'|'results'|null
 type Initial={settings:Settings|null;history:Entry[];windows:boolean;menu:boolean;folders:string[]}
 type Action='restore'|'undo'|{apply:Style}|{previous:string}
-const title:Record<NonNullable<Modal>,string>={folder:'Цвет папки',symbol:'Цвет значка',paths:'Выбранные папки',preset:'Пресеты',history:'История',settings:'Настройки',import:'Импорт изображения',results:'Результаты',save:'Сохранить пресет',rename:'Переименовать',duplicate:'Создать копию'}
+const title:Record<NonNullable<Modal>,string>={folder:'Цвет папки',symbol:'Цвет значка',paths:'Выбранные папки',history:'История',settings:'Настройки',results:'Результаты'}
 const sizes=[16,24,32,48,64]
-const short=(s:string)=>s.split('\\').at(-1)
 const message=(e:unknown)=>String(e).replace('Protected folder. Select a personal subfolder.','Защищённая папка. Выберите личную папку.').replace('No matching backup. If the folder moved, select it at its new location.','Нет резервной копии. Если папка перемещена, выберите её по новому пути.').replace('desktop.ini changed outside Folder Studio. Review the backup before restoring.','Файл desktop.ini изменён другой программой. Проверьте резервную копию.').replace('Only local fixed drives are supported.','Поддерживаются только локальные диски.').replace('Links and junctions are blocked.','Ссылки и точки соединения не поддерживаются.')
 function Dialog({heading,children,close,wide=false}:{heading:string;children:ReactNode;close:()=>void;wide?:boolean}){
+  const {t}=useI18n()
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[])
   return <dialog ref={ref} className={wide?'wide':''} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
-    <div className="dialog-content"><div className="row heading"><b>{heading}</b><button title="Закрыть" onClick={close}><Icon name="x"/></button></div>{children}</div>
+    <div className="dialog-content"><div className="row heading"><b>{t(heading)}</b><button title={t("Закрыть")} onClick={close}><Icon name="x"/></button></div>{children}</div>
   </dialog>
 }
 function App(){
   const [settings,setSettings]=useState(initialSettings)
+  const t=(text:string)=>translate(text,settings.language)
   const [ready,setReady]=useState(false)
   const [stock,setStock]=useState(true)
   const [menu,setMenu]=useState(false)
@@ -48,11 +50,9 @@ function App(){
   const [reports,setReports]=useState<Report[]>([])
   const [total,setTotal]=useState(0)
   const [focus,setFocus]=useState(0)
-  const [name,setName]=useState('')
-  const [index,setIndex]=useState(0)
-  const [imported,setImported]=useState('')
   const [size,setSize]=useState(256)
-  const {style:s,presets}=settings
+  const {style:s}=settings
+  useEffect(()=>{document.documentElement.lang=settings.language},[settings.language])
   const {color,symbol,tint,whole,original}=s
   const custom=symbol.startsWith('@')
   const colorInk=tint||shade(color,s.contrast)
@@ -117,7 +117,6 @@ function App(){
       if(dialog||working||!e.ctrlKey)return
       if(e.key==='f'){e.preventDefault();setFocus(v=>v+1)}
       if(e.key==='o'){e.preventDefault();browse()}
-      if(e.key==='s'){e.preventDefault();editPreset('save')}
       if(e.key==='Enter'&&paths.length){e.preventDefault();run({apply:s})}
     }
     window.addEventListener('keydown',key)
@@ -137,70 +136,49 @@ function App(){
       const [rows,entries]=await invoke<[Report[],Entry[]]>('batch',{paths:folders,action})
       setHistory(entries);setReports(rows)
       const count=rows.filter(r=>!r.error).length
-      setInfo((rows.length<folders.length?'Остановлено · ':'')+'Готово '+count+' из '+folders.length)
+      setInfo('progress|'+count+'|'+folders.length+'|'+(rows.length<folders.length))
       if(count!==rows.length||folders.length>1)open('results')
     }catch(e){fail(e)}finally{setTotal(0)}
   }
-  async function importImage(){
-    try{
-      const id=await invoke<string|null>('import_image')
-      if(id){setImported(id);open('import')}
-    }catch(e){fail(e)}
-  }
-  function importAs(whole:boolean){
-    change({symbol:imported,whole,original:whole,size:defaults.size,x:0,y:0,opacity:100})
-    close()
-  }
-  async function exportFile(preset?:Preset){try{await invoke('export',{style:s,preset:preset||null})}catch(e){fail(e)}}
-  function editPreset(mode:'rename'|'duplicate'|'save',i=0){
-    setIndex(i);setName(mode==='save'?short(paths[0]||'')||label(symbol):presets[i].name+(mode==='duplicate'?' · копия':''))
-    open(mode)
-  }
-  const storePreset=(p:Preset,replace=-1)=>{
-    if(!p.name.trim())return
-    const list=[...presets]
-    if(replace>=0)list[replace]=p
-    else list.unshift(p)
-    update({presets:list});open('preset')
-  }
+  async function exportFile(){try{await invoke('export',{style:s})}catch(e){fail(e)}}
   function slider(key:'contrast'|'opacity'|'size'|'x'|'y',name:string,min:number,max:number,unit=''){
-    return <label className="slide"><span>{name}</span><input type="range" min={min} max={max} value={s[key]} onChange={e=>change({[key]:+e.target.value})}/><output>{s[key]}{unit}</output></label>
+    return <label className="slide"><span>{t(name)}</span><input type="range" min={min} max={max} value={s[key]} onChange={e=>change({[key]:+e.target.value})}/><output>{s[key]}{unit}</output></label>
   }
   const current=images[size===256?0:sizes.indexOf(size)+1]
-  if(!ready)return <div className="empty">{info||'Загрузка Folder Studio…'}</div>
-  return <div className={'app '+settings.theme} style={{fontFamily:fonts[settings.font]+', sans-serif'}}>
+  if(!ready)return <div className="empty">{t(info||'Загрузка Folder Studio…')}</div>
+  return <LanguageContext.Provider value={settings.language}><div className={'app '+settings.theme} style={{fontFamily:fonts[settings.font]+', sans-serif'}}>
     <header className="row">
       <img src="/app.png" width={28} height={28} alt=""/><b>Folder Studio</b>
       <span className="spacer"/>
-      <button onClick={()=>open('preset')}><Icon name="bookmark-simple"/>Пресеты</button>
-      <button onClick={()=>open('history')}><Icon name="clock-counter-clockwise"/>История</button>
-      <button title="Настройки" onClick={()=>open('settings')}><Icon name="gear"/></button>
+      <select className="language" aria-label="Language / Язык" value={settings.language} onChange={e=>update({language:e.target.value as Language})}><option value="en">EN</option><option value="ru">RU</option></select>
+      <button onClick={()=>open('history')}><Icon name="clock-counter-clockwise"/>{t("История")}</button>
+      <button title={t("Настройки")} onClick={()=>open('settings')}><Icon name="gear"/></button>
     </header>
     <div className="row folders">
-      <button className="path" title={paths.join('\n')||'Выберите папки'} onClick={()=>paths.length?open('paths'):browse()}>
-        <Icon name="folder" size={20}/><span className="ellipsis">{paths.length?paths[0]:'Выберите папки или перетащите их сюда'}</span>
+      <button className="path" title={paths.join('\n')||t('Выберите папки')} onClick={()=>paths.length?open('paths'):browse()}>
+        <Icon name="folder" size={20}/><span className="ellipsis">{paths.length?paths[0]:t('Выберите папки или перетащите их сюда')}</span>
         {paths.length>1&&<span className="count">+{paths.length-1}</span>}{paths.length>0&&<Icon name="caret-down" size={14}/>}
       </button>
-      {paths.length>0&&<button title="Очистить выбор" onClick={()=>setPaths([])}><Icon name="x" size={15}/></button>}
-      <button onClick={browse}><Icon name="folder-plus"/>{paths.length?'Добавить':'Выбрать папку'}</button>
+      {paths.length>0&&<button title={t("Очистить выбор")} onClick={()=>setPaths([])}><Icon name="x" size={15}/></button>}
+      <button onClick={browse}><Icon name="folder-plus"/>{t(paths.length?'Добавить':'Выбрать папку')}</button>
     </div>
     <main>
       <section className="editor">
         <div className="preview">
-          <div className="big"><img alt="Предпросмотр папки" src={current} style={{width:size===256?'100%':size,height:size===256?'100%':size}}/></div>
+          <div className="big"><img alt={t("Предпросмотр папки")} src={current} style={{width:size===256?'100%':size,height:size===256?'100%':size}}/></div>
           <div className="row scales">{sizes.map((n,i)=><button key={n} className={n===size?'selected':''} title={n+' × '+n} onClick={()=>setSize(n===size?256:n)}><img src={images[i+1]} width={n} height={n} alt={n+' px'}/></button>)}</div>
         </div>
         <div className="controls">
-          {!whole&&<><div className="row"><b>Цвет папки</b><span className="spacer"/><button className="color" onClick={()=>open('folder')}><span className="chip" style={{background:color}}/>{color}<Icon name="caret-down" size={13}/></button></div>
+          {!whole&&<><div className="row"><b>{t("Цвет папки")}</b><span className="spacer"/><button className="color" onClick={()=>open('folder')}><span className="chip" style={{background:color}}/>{color}<Icon name="caret-down" size={13}/></button></div>
           <div className="quick">{palettes[0].map(c=><button key={c} title={c} aria-label={c} className={color===c?'chosen':''} style={{background:c}} onClick={()=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})}/>)}</div><Picker value={color} change={c=>update({style:{...s,color:c},colors:recently(settings.colors,c,32)})} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/></>}
-          <div className="row symbol-head"><b>{whole?'Изображение':'Значок'}</b><span className="spacer"/><button onClick={()=>setFocus(v=>v+1)}><Icon name="magnifying-glass" size={15}/>Выбрать значок</button>
-            {symbol&&<button title="Убрать значок" onClick={()=>choose('')}><Icon name="x" size={15}/></button>}</div>
+          <div className="row symbol-head"><b>{t(whole?'Изображение':'Значок')}</b><span className="spacer"/><button onClick={()=>setFocus(v=>v+1)}><Icon name="magnifying-glass" size={15}/>{t("Выбрать значок")}</button>
+            {symbol&&<button title={t("Убрать значок")} onClick={()=>choose('')}><Icon name="x" size={15}/></button>}</div>
           {symbol&&<>
             <div className="row">
-              <button className="color" onClick={()=>open('symbol')}><span className="chip" style={{background:colorInk}}/>{original?'Исходный':colorInk}<Icon name="caret-down" size={13}/></button>
-              <button className={!original&&!tint?'selected':''} onClick={()=>change({original:false,tint:null})}>Авто</button>
-              {custom&&<button className={original?'selected':''} onClick={()=>change({original:true})}>Оригинал</button>}
-              <span className="spacer"/><button title="Сбросить параметры значка" onClick={()=>change({contrast:defaults.contrast,tint:null,x:0,y:0,size:defaults.size,opacity:100,original:whole})}><Icon name="arrow-counter-clockwise"/></button>
+              <button className="color" onClick={()=>open('symbol')}><span className="chip" style={{background:colorInk}}/>{original?t('Исходный'):colorInk}<Icon name="caret-down" size={13}/></button>
+              <button className={!original&&!tint?'selected':''} onClick={()=>change({original:false,tint:null})}>{t("Авто")}</button>
+              {custom&&<button className={original?'selected':''} onClick={()=>change({original:true})}>{t("Оригинал")}</button>}
+              <span className="spacer"/><button title={t("Сбросить параметры значка")} onClick={()=>change({contrast:defaults.contrast,tint:null,x:0,y:0,size:defaults.size,opacity:100,original:whole})}><Icon name="arrow-counter-clockwise"/></button>
             </div>
             {!original&&!tint&&slider('contrast','Контраст',-100,100)}
             {slider('size','Размер',10,150,'%')}
@@ -210,55 +188,38 @@ function App(){
           </>}
         </div>
       </section>
-      <Catalog settings={settings} update={update} choose={choose} importImage={importImage} focus={focus}/>
+      <Catalog settings={settings} update={update} choose={choose} focus={focus}/>
     </main>
     <footer className="row">
-      <button onClick={()=>editPreset('save')}><Icon name="floppy-disk"/>Сохранить пресет</button>
       <button onClick={()=>exportFile()}><Icon name="download-simple"/>ICO</button>
       <span className="spacer"/>
-      {working?<><progress max={total} value={reports.length}/><small>{reports.length} / {total}</small><button onClick={()=>invoke('cancel')}>Отменить</button></>:<>
-        <button disabled={!paths.length} onClick={()=>run('undo')} title="Отменить последнее изменение"><Icon name="arrow-counter-clockwise"/>Отменить</button>
-        <button disabled={!paths.length} onClick={()=>run('restore')}>Восстановить</button>
-        <button className="primary" disabled={!paths.length} onClick={()=>run({apply:s})}><Icon name="check"/>Применить</button>
+      {working?<><progress max={total} value={reports.length}/><small>{reports.length} / {total}</small><button onClick={()=>invoke('cancel')}>{settings.language==='ru'?'Отмена':'Cancel'}</button></>:<>
+        <button disabled={!paths.length} onClick={()=>run('undo')} title={t("Отменить последнее изменение")}><Icon name="arrow-counter-clockwise"/>{t("Отменить")}</button>
+        <button disabled={!paths.length} onClick={()=>run('restore')}>{t("Восстановить")}</button>
+        <button className="primary" disabled={!paths.length} onClick={()=>run({apply:s})}><Icon name="check"/>{t("Применить")}</button>
       </>}
     </footer>
-    {dialog&&<Dialog heading={title[dialog]} close={close} wide={['history','results','paths','preset'].includes(dialog)}>
+    {dialog&&<Dialog heading={title[dialog]} close={close} wide={['history','results','paths'].includes(dialog)}>
       {(dialog==='folder'||dialog==='symbol')&&<Picker key={dialog} value={dialog==='folder'?color:colorInk} change={setColor} recent={settings.colors} saved={settings.saved} save={saved=>update({saved})} error={fail}/>}
-      {dialog==='paths'&&<><div className="list">{paths.map(p=><div key={p} className="item row"><span className="wrap">{p}</span><button title="Убрать" onClick={()=>setPaths(paths.filter(v=>v!==p))}><Icon name="x"/></button></div>)}</div><button onClick={browse}><Icon name="plus"/>Добавить папки</button></>}
-      {dialog==='import'&&<div className="row"><button onClick={()=>importAs(false)}>Значок на папке</button><button onClick={()=>importAs(true)}>Вся иконка</button></div>}
+      {dialog==='paths'&&<><div className="list">{paths.map(p=><div key={p} className="item row"><span className="wrap">{p}</span><button title={t("Убрать")} onClick={()=>setPaths(paths.filter(v=>v!==p))}><Icon name="x"/></button></div>)}</div><button onClick={browse}><Icon name="plus"/>{t("Добавить папки")}</button></>}
       {dialog==='settings'&&<div className="options">
-        <label className="row">Тема<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></label>
-        <label className="row">Шрифт<select aria-label="Шрифт" value={settings.font} onChange={e=>update({font:e.target.value as FontName})}>{Object.entries(fonts).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-        <label className="row">Шаблон<select value={s.template} onChange={e=>change({template:e.target.value as Style['template']})}><option disabled={!stock} value="windows">Windows</option><option value="classic">Классический</option></select></label>
-        <label className="row">Меню Проводника<input type="checkbox" checked={menu} onChange={e=>invoke<boolean>('menu',{enabled:e.target.checked}).then(setMenu).catch(fail)}/></label>
-        <small>В Windows 11 команда доступна через «Показать дополнительные параметры».</small>
-        <small>Данные и значки · %LOCALAPPDATA%\FolderStudio</small>
+        <label className="row">{t("Тема")}<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">{t("Тёмная")}</option><option value="light">{t("Светлая")}</option><option value="system">{t("Системная")}</option></select></label>
+        <label className="row">{t("Шрифт")}<select aria-label={t("Шрифт")} value={settings.font} onChange={e=>update({font:e.target.value as FontName})}>{Object.entries(fonts).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+        <label className="row">{t("Шаблон")}<select value={s.template} onChange={e=>change({template:e.target.value as Style['template']})}><option disabled={!stock} value="windows">Windows</option><option value="classic">{t("Классический")}</option></select></label>
+        <label className="row">{t("Меню Проводника")}<input type="checkbox" checked={menu} onChange={e=>invoke<boolean>('menu',{enabled:e.target.checked}).then(setMenu).catch(fail)}/></label>
+        <small>{t("В Windows 11 команда доступна через «Показать дополнительные параметры».")}</small>
+        <small>{t("Данные и значки · %LOCALAPPDATA%\\FolderStudio")}</small>
       </div>}
-      {dialog==='history'&&<div className="list">{!history.length&&<div className="empty">История пока пуста</div>}{[...history].reverse().map((entry,i)=><div className="row item" key={i}>
-        <img src={entry.preview} width={44} height={44} alt=""/><div className="wrap">{entry.path}<small>{new Date(entry.time).toLocaleString('ru-RU')} · {entry.active?'Сохранено':'Отменено'}</small></div>
-        <button onClick={()=>{change(entry.style);setPaths([entry.path]);close()}}>Открыть</button>
-        {entry.active&&<button onClick={()=>run({previous:entry.key},[entry.path])}>До изменения</button>}
+      {dialog==='history'&&<div className="list">{!history.length&&<div className="empty">{t("История пока пуста")}</div>}{[...history].reverse().map((entry,i)=><div className="row item" key={i}>
+        <img src={entry.preview} width={44} height={44} alt=""/><div className="wrap">{entry.path}<small>{new Date(entry.time).toLocaleString(settings.language==='ru'?'ru-RU':'en-US')} · {t(entry.active?'Сохранено':'Отменено')}</small></div>
+        <button onClick={()=>{change(entry.style);setPaths([entry.path]);close()}}>{t("Открыть")}</button>
+        {entry.active&&<button onClick={()=>run({previous:entry.key},[entry.path])}>{t("До изменения")}</button>}
       </div>)}</div>}
-      {dialog==='results'&&<div className="list">{reports.map(r=><div className="row item" key={r.path}><Icon name={r.error?'x':'check'}/><div className="wrap">{r.path}{r.error&&<small>{message(r.error)}</small>}</div></div>)}</div>}
-      {dialog==='preset'&&<><div className="row"><button onClick={()=>editPreset('save')}>Сохранить текущий</button><button onClick={()=>invoke<Preset|null>('import_preset').then(p=>{if(p)storePreset(p)}).catch(fail)}>Импорт</button></div>
-        <div className="list"><div className="row item">
-          <span className="chip" style={{background:defaults.color}}/><div className="wrap">По умолчанию<small>Windows · 100% · −40</small></div>
-          <button onClick={()=>{change({...defaults,template:stock?'windows':'classic'});update({library:initialSettings.library});close()}}>Выбрать</button>
-        </div><div className="pastel-presets">{palettes.slice(0,2).flat().map((c,i)=><button key={c+i} onClick={()=>{change({...s,color:c});close()}}><span className="chip" style={{background:c}}/>{c}</button>)}</div>{presets.map((p,i)=><div className="row item" key={i}>
-          <span className="chip" style={{background:p.style.color}}/><div className="wrap">{p.name}<small>{label(p.style.symbol)}</small></div>
-          <button onClick={()=>{change(p.style);close()}}>Выбрать</button>
-          <button title="Переименовать" onClick={()=>editPreset('rename',i)}><Icon name="pencil-simple"/></button>
-          <button title="Дублировать" onClick={()=>editPreset('duplicate',i)}><Icon name="copy"/></button>
-          <button title="Экспорт" onClick={()=>exportFile(p)}><Icon name="download-simple"/></button>
-          <button title="Удалить" onClick={()=>update({presets:presets.filter((_,idx)=>idx!==i)})}><Icon name="trash"/></button>
-        </div>)}</div></>}
-      {(dialog==='save'||dialog==='rename'||dialog==='duplicate')&&<form className="row" onSubmit={e=>{e.preventDefault();storePreset({name:name.trim(),style:dialog==='save'?s:presets[index].style},dialog==='rename'?index:-1)}}>
-        <input aria-label="Название" autoFocus maxLength={80} onFocus={e=>e.target.select()} value={name} onChange={e=>setName(e.target.value)}/><button className="primary" disabled={!name.trim()}>Сохранить</button>
-      </form>}
-      {info&&<small className="notice">{info}</small>}
+      {dialog==='results'&&<div className="list">{reports.map(r=><div className="row item" key={r.path}><Icon name={r.error?'x':'check'}/><div className="wrap">{r.path}{r.error&&<small>{t(message(r.error))}</small>}</div></div>)}</div>}
+      {info&&<small className="notice">{t(info)}</small>}
     </Dialog>}
-    {info&&!dialog&&<button className="toast" onClick={()=>setInfo('')} title="Закрыть">{info}<Icon name="x" size={14}/></button>}
-  </div>
+    {info&&!dialog&&<button className="toast" onClick={()=>setInfo('')} title={t("Закрыть")}>{t(info)}<Icon name="x" size={14}/></button>}
+  </div></LanguageContext.Provider>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
 

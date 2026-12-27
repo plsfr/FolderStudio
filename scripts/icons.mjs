@@ -71,4 +71,5 @@ fs.copyFileSync(dir+'simple-icons/DISCLAIMER.md','assets/licenses/Brands.md')
 fs.writeFileSync('assets/licenses/NOTICE.txt',notices.join('\n')+'\nFont Awesome Free by Fonticons, Inc. https://fontawesome.com/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/\nSVG paths normalized, scaled and recolored for Folder Studio. Brand names and marks belong to their owners. No endorsement implied.\n')
 fs.writeFileSync('catalog.json',JSON.stringify(entries))
 await import('./categorize.mjs')
+await import('./localize-icons.mjs')
 

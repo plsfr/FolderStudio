@@ -13,14 +13,16 @@
   <p>Windows 10 &amp; 11 · x64 · Portable</p>
 </div>
 
-16,954 offline symbols · 45 categories · Numbers 0–1000 · Pastel colors
+16,954 offline symbols · 45 categories · Numbers 0–1000 · English / Русский
 
 ## Getting started
 
 1. **Download and run** `FolderStudio.exe`. No installation is needed. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 2. **Choose folders** or drag them into the window.
-3. **Pick a color and an icon.** Search the built-in collection or import your own image.
+3. **Pick a color and an icon.** Search the built-in collection by name or category.
 4. **Click Apply** to update File Explorer. You can apply another design to the same selection.
+
+Use the **EN / RU** selector in the top-right corner to change language. English is selected on first launch.
 
 Choose **Nunito**, **Rubik** or **Manrope** in Settings. Your last appearance and font are saved automatically.
 
@@ -55,6 +57,7 @@ The portable binary is at `src-tauri/target/release/FolderStudio.exe`. Use the M
 - Material Design Icons and Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid by [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Nunito, Rubik, Manrope and Noto Sans JP — SIL Open Font License 1.1. Text symbols are converted to paths.
+- Russian icon labels use FreeDict+WikDict (Wiktionary contributors and Karl Bartel), adapted under CC BY-SA 4.0. See assets/licenses/Dictionary-NOTICE.txt.
 - Simple Icons — CC0. Brand marks belong to their respective owners.
 
 Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NOTICE.txt) and [license texts](assets/licenses/).
@@ -71,7 +74,7 @@ Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NO
 
 Меняйте цвета и значки папок в Проводнике Windows.
 
-16 954 значков · 45 категорий · Числа 0–1000 · Пастельные цвета
+16 954 значка · 45 категорий · Числа 0–1000 · English / Русский
 
 **[Скачать Folder Studio для Windows](https://github.com/plsfr/FolderStudio/releases/latest/download/FolderStudio.exe)** · [Все версии](https://github.com/plsfr/FolderStudio/releases)
 
@@ -81,8 +84,10 @@ Windows 10 и 11 · x64 · Переносимая версия
 
 1. **Скачайте и запустите** `FolderStudio.exe`. Установка приложения не нужна. Для работы требуется [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 2. **Выберите папки** или перетащите их в окно.
-3. **Выберите цвет и значок.** Найдите значок во встроенном каталоге или импортируйте своё изображение.
+3. **Выберите цвет и значок.** Найдите значок во встроенном каталоге по названию или категории.
 4. **Нажмите «Применить»**, чтобы обновить вид папок в Проводнике. Можно сразу выбрать другое оформление для тех же папок.
+
+Переключатель **EN / RU** в правом верхнем углу меняет язык приложения. При первом запуске выбран английский.
 
 В настройках можно выбрать **Nunito**, **Rubik** или **Manrope**. Последнее оформление и выбранный шрифт сохраняются автоматически.
 
@@ -117,6 +122,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-pro
 - Material Design Icons и Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid от [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Nunito, Rubik, Manrope и Noto Sans JP — SIL Open Font License 1.1. Текстовые символы преобразованы в контуры.
+- Русские названия значков адаптированы из FreeDict+WikDict (авторы Викисловаря и Karl Bartel) по CC BY-SA 4.0. Уведомление находится в assets/licenses/Dictionary-NOTICE.txt.
 - Simple Icons — CC0. Права на товарные знаки принадлежат их владельцам.
 
 Значки нормализованы, масштабированы и перекрашены. Подробнее в [списке авторов](assets/licenses/NOTICE.txt) и [текстах лицензий](assets/licenses/).

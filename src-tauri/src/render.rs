@@ -16,12 +16,6 @@ pub fn hash(data: &[u8]) -> String {
 pub fn url(data: &[u8]) -> String {
     format!("data:image/png;base64,{}", STANDARD.encode(data))
 }
-pub fn decode(s: &str) -> Result<Vec<u8>> {
-    if s.len() > 24_000_000 {
-        return Err("Image too large".into());
-    }
-    STANDARD.decode(s).map_err(|e| e.to_string())
-}
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Style {
@@ -193,12 +187,6 @@ impl Image {
             .ok_or("Invalid pixels")?,
         ))
     }
-}
-pub fn save_image(store: &Store, data: &[u8]) -> Result<String> {
-    Image::parse(data)?;
-    let id = hash(data);
-    store.asset("cache", &id, data)?;
-    Ok(format!("@{id}"))
 }
 pub struct Renderer {
     base: Option<usvg::Tree>,

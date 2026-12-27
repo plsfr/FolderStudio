@@ -35,6 +35,10 @@ impl Preset {
         self.style.validate()
     }
 }
+fn default_language() -> String {
+    "en".into()
+}
+
 fn default_font() -> String {
     "nunito".into()
 }
@@ -46,6 +50,8 @@ struct Settings {
     centered: bool,
     style: Style,
     theme: String,
+    #[serde(default = "default_language")]
+    language: String,
     #[serde(default = "default_font")]
     font: String,
     density: u32,
@@ -61,6 +67,7 @@ impl Settings {
         self.style.validate()?;
         if !matches!(self.theme.as_str(), "dark" | "light" | "system")
             || !matches!(self.font.as_str(), "nunito" | "rubik" | "manrope")
+            || !matches!(self.language.as_str(), "en" | "ru")
             || !(36..=80).contains(&self.density)
             || !(-1..=5).contains(&self.library)
             || self.presets.len() > 500
@@ -179,80 +186,11 @@ async fn select(data: State<'_, Data>, paths: Vec<String>) -> Result<Vec<String>
     .await
 }
 #[tauri::command]
-async fn import_image(data: State<'_, Data>) -> Result<Option<String>> {
+async fn export(data: State<'_, Data>, style: Style) -> Result<()> {
     let s = data.inner().clone();
     worker(move || {
-        let Some(p) = rfd::FileDialog::new()
-            .add_filter("Images", &["png", "jpg", "jpeg", "webp", "ico", "svg"])
-            .pick_file()
-        else {
-            return Ok(None);
-        };
-        let path = win::canonical(&p.to_string_lossy(), false)?;
-        render::save_image(&s, &store::read(&path, 16 * 1024 * 1024)?).map(Some)
-    })
-    .await
-}
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Package {
-    version: u32,
-    preset: Preset,
-    image: Option<String>,
-}
-#[tauri::command]
-async fn import_preset(data: State<'_, Data>) -> Result<Option<Preset>> {
-    let s = data.inner().clone();
-    worker(move || {
-        let Some(p) = rfd::FileDialog::new()
-            .add_filter("Folder Studio preset", &["json"])
-            .pick_file()
-        else {
-            return Ok(None);
-        };
-        let path = win::canonical(&p.to_string_lossy(), false)?;
-        let mut pkg: Package = serde_json::from_slice(&store::read(&path, 24 * 1024 * 1024)?)
-            .map_err(|e| e.to_string())?;
-        match pkg.version {
-            1 => pkg.preset.style.migrate_position(),
-            2 => (),
-            _ => return Err("Unsupported preset format".into()),
-        }
-        pkg.preset.validate()?;
-        if render::custom(&pkg.preset.style.symbol) {
-            let bytes = render::decode(&pkg.image.ok_or("Missing image")?)?;
-            if format!("@{}", render::hash(&bytes)) != pkg.preset.style.symbol {
-                return Err("Invalid image in preset".into());
-            }
-            render::save_image(&s, &bytes)?;
-        }
-        Ok(Some(pkg.preset))
-    })
-    .await
-}
-#[tauri::command]
-async fn export(data: State<'_, Data>, preset: Option<Preset>, style: Style) -> Result<()> {
-    let s = data.inner().clone();
-    worker(move || {
-        use base64::Engine;
-        let (extension, bytes) = if let Some(p) = preset {
-            p.validate()?;
-            let image = if render::custom(&p.style.symbol) {
-                Some(base64::engine::general_purpose::STANDARD.encode(s.image(&p.style.symbol)?))
-            } else {
-                None
-            };
-            (
-                "json",
-                store::json(&Package {
-                    version: 2,
-                    preset: p,
-                    image,
-                })?,
-            )
-        } else {
-            ("ico", Renderer::new(&s, style)?.ico()?)
-        };
+        let extension = "ico";
+        let bytes = Renderer::new(&s, style)?.ico()?;
         let Some(path) = rfd::FileDialog::new()
             .set_file_name(format!("FolderStudio.{extension}"))
             .add_filter(extension, &[extension])
@@ -362,17 +300,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            initial,
-            settings,
-            preview,
-            browse,
-            select,
-            import_image,
-            import_preset,
-            export,
-            batch,
-            cancel,
-            menu
+            initial, settings, preview, browse, select, export, batch, cancel, menu
         ])
         .run(tauri::generate_context!())
         .expect("Cannot launch Folder Studio")
