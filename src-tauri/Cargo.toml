@@ -1,0 +1,37 @@
+[package]
+name = "folder-studio"
+version = "1.0.0"
+edition = "2021"
+description = "Folder Studio • Windows folder icon editor"
+authors = ["Folder Studio"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+rfd = { version = "0.15", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+resvg = { version="0.45", default-features=false }
+roxmltree="0.20"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","ico"] }
+base64 = "0.22"
+windows-sys = { version="0.61", features=["Win32_Foundation","Win32_Storage_FileSystem","Win32_UI_Shell","Win32_System_LibraryLoader","Win32_System_Registry","Win32_System_Com","Win32_System_Threading","Win32_UI_WindowsAndMessaging","Win32_Globalization"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
+opt-level = 1
+codegen-units = 8
+
+[features]
+custom-protocol = ['tauri/custom-protocol']
+
+[[bin]]
+name = "FolderStudio"
+path = "src/main.rs"

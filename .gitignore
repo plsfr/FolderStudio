@@ -1,0 +1,16 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+*.exe
+*.dll
+*.pdb
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+settings.json
+folders.db
+pending.json
