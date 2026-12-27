@@ -1,6 +1,32 @@
 import fs from 'node:fs'
-import {Resvg} from '@resvg/resvg-js'
-const svg=fs.readFileSync('assets/folder.svg','utf8').replace(/@(\w+)/g,(_,key)=>({top:'#8596fb',dark:'#374cbf',edge:'#4154a8',light:'#9baaff',base:'#7084f6',bottom:'#5269de',symbol:'<path fill="#fff" d="M128 100Q136 143 179 153Q136 163 128 206Q120 163 77 153Q120 143 128 100Z"/>'})[key])
-fs.mkdirSync('src-tauri/icons',{recursive:true})
-fs.writeFileSync('src-tauri/icons/app.svg',svg)
-fs.writeFileSync('src-tauri/icons/icon.png',new Resvg(svg,{fitTo:{mode:'width',value:1024}}).render().asPng())
+import { Resvg } from '@resvg/resvg-js'
+
+const source = fs.readFileSync('src-tauri/icons/app.svg', 'utf8')
+function render(width) {
+  return new Resvg(source, {
+    font: { loadSystemFonts: false },
+    fitTo: { mode: 'width', value: width }
+  }).render().asPng()
+}
+
+fs.writeFileSync('src-tauri/icons/icon.png', render(1024))
+fs.writeFileSync('public/app.png', render(256))
+
+// Render the Windows frames independently so the smallest ones stay sharp.
+const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
+const header = Buffer.alloc(6 + sizes.length * 16)
+header.writeUInt16LE(1, 2)
+header.writeUInt16LE(sizes.length, 4)
+let offset = header.length
+const frames = sizes.map((size, index) => {
+  const png = render(size)
+  const entry = 6 + index * 16
+  header[entry] = header[entry + 1] = size % 256
+  header.writeUInt16LE(1, entry + 4)
+  header.writeUInt16LE(32, entry + 6)
+  header.writeUInt32LE(png.length, entry + 8)
+  header.writeUInt32LE(offset, entry + 12)
+  offset += png.length
+  return png
+})
+fs.writeFileSync('src-tauri/icons/icon.ico', Buffer.concat([header, ...frames]))
