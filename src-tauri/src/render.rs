@@ -194,8 +194,9 @@ pub struct Renderer {
     style: Style,
 }
 impl Renderer {
-    pub fn new(store: &Store, s: Style) -> Result<Self> {
+    pub fn new(store: &Store, mut s: Style) -> Result<Self> {
         s.validate()?;
+        s.template = "windows".into();
         let c = rgb(&s.color)?;
         let ink = s
             .tint
@@ -217,23 +218,10 @@ impl Renderer {
         }
         let base = if s.whole {
             None
-        } else if s.template == "windows" {
+        } else {
             Some(tree(&format!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">{symbol}</svg>"#
             ))?)
-        } else {
-            let mut svg = include_str!("../../assets/folder.svg").to_string();
-            for (key, k) in [
-                ("@top", 0.04),
-                ("@dark", -0.34),
-                ("@edge", -0.24),
-                ("@light", 0.21),
-                ("@base", 0.),
-                ("@bottom", -0.12),
-            ] {
-                svg = svg.replace(key, &shade(c, k))
-            }
-            Some(tree(&svg.replace("@symbol", &symbol))?)
         };
         Ok(Self {
             base,

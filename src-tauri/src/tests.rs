@@ -58,7 +58,7 @@ fn ico() {
     assert_eq!(image::load_from_memory(&ico).unwrap().width(), 256);
     let mut cls = sample();
     cls.template = "classic".into();
-    assert_ne!(Renderer::new(&store, cls).unwrap().ico().unwrap(), ico);
+    assert_eq!(Renderer::new(&store, cls).unwrap().ico().unwrap(), ico);
 }
 #[test]
 fn windows_batch() {

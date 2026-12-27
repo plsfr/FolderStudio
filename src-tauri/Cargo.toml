@@ -1,6 +1,6 @@
 [package]
 name = "folder-studio"
-version = "2.2.0"
+version = "2.2.1"
 edition = "2021"
 description = "Folder Studio • Windows folder icon editor"
 authors = ["Folder Studio"]

@@ -96,7 +96,7 @@ function App(){
         next.library=initialSettings.library
       }
       next.library=-1
-      if(!v.windows)next.style={...next.style,template:'classic'}
+      next.style={...next.style,template:'windows'}
       setSettings(next);setReady(true)
     }).catch(fail)
     const listeners=[listen<string[]>('folders',e=>loadPaths(e.payload)),listen<Report>('progress',e=>setReports(old=>[...old,e.payload])),listen('busy',()=>setInfo('Дождитесь окончания операции или отмените её.')),listen('elevation',()=>setInfo('Administrator permission is required. Confirm the Windows UAC prompt.'))]
@@ -219,7 +219,6 @@ function App(){
         <div className="row"><span>{t('Права')}</span><span className="spacer"/><span>{t(administrator?'Администратор':'Обычный пользователь')}</span></div>
         <label className="row">{t("Тема")}<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">{t("Тёмная")}</option><option value="light">{t("Светлая")}</option><option value="system">{t("Системная")}</option></select></label>
         <label className="row">{t("Шрифт")}<select aria-label={t("Шрифт")} value={settings.font} onChange={e=>update({font:e.target.value as FontName})}>{Object.entries(fonts).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-        <label className="row">{t("Шаблон")}<select value={s.template} onChange={e=>change({template:e.target.value as Style['template']})}><option disabled={!stock} value="windows">Windows</option><option value="classic">{t("Классический")}</option></select></label>
         <label className="row">{t("Меню Проводника")}<input type="checkbox" checked={menu} onChange={e=>invoke<boolean>('menu',{enabled:e.target.checked}).then(setMenu).catch(fail)}/></label>
         <small>{t("В Windows 11 команда доступна через «Показать дополнительные параметры».")}</small>
         <small>{t("Данные и значки · %LOCALAPPDATA%\\FolderStudio")}</small>

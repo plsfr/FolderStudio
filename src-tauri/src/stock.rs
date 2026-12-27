@@ -1,7 +1,7 @@
 use crate::Result;
 use resvg::tiny_skia::{IntSize, Pixmap};
-use std::{mem::size_of, ptr::null_mut, sync::OnceLock};
-use windows_sys::Win32::{Foundation::*, System::LibraryLoader::*, UI::Shell::*};
+use std::{ptr::null_mut, sync::OnceLock};
+use windows_sys::Win32::{Foundation::*, System::LibraryLoader::*};
 
 struct Module(HMODULE);
 impl Drop for Module {
@@ -32,16 +32,16 @@ impl Module {
     }
 }
 fn extract() -> Result<Vec<Pixmap>> {
-    let mut info = SHSTOCKICONINFO::default();
-    info.cbSize = size_of::<SHSTOCKICONINFO>() as u32;
-    if unsafe { SHGetStockIconInfo(SIID_FOLDER, SHGSI_ICONLOCATION, &mut info) } < 0
-        || info.iIcon >= 0
-    {
-        return Err("Windows folder resource unavailable".into());
-    }
+    // Load the original resource, independent of Shell Icons overrides.
+    let source = std::path::PathBuf::from(
+        std::env::var_os("SystemRoot").ok_or("Missing Windows directory")?,
+    )
+    .join("SystemResources")
+    .join("imageres.dll.mun");
+    let source = crate::win::wide(source);
     let h = unsafe {
         LoadLibraryExW(
-            info.szPath.as_ptr(),
+            source.as_ptr(),
             null_mut(),
             LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE,
         )
@@ -50,7 +50,7 @@ fn extract() -> Result<Vec<Pixmap>> {
         return Err("Cannot read Windows folder resource".into());
     }
     let module = Module(h);
-    let group = module.resource(info.iIcon.unsigned_abs() as u16, 14)?;
+    let group = module.resource(3, 14)?;
     let mut frames = Vec::new();
     for entry in group
         .get(6..)
