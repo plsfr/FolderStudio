@@ -1,47 +1,117 @@
-# Folder Studio
+<div align="center">
+  <img src="public/app.png" width="104" alt="Folder Studio icon">
+  <h1>Folder Studio</h1>
+  <p>Customize folder colors and icons in Windows File Explorer.</p>
+  <p>
+    <img src="assets/badges/rust.png" height="30" alt="Rust">
+    <img src="assets/badges/typescript.png" height="30" alt="TypeScript">
+    <img src="assets/badges/javascript.png" height="30" alt="JavaScript">
+    <img src="assets/badges/html5.png" height="30" alt="HTML">
+    <img src="assets/badges/css.png" height="30" alt="CSS">
+  </p>
+  <p><strong><a href="https://github.com/plsfr/FolderStudio/releases/latest/download/FolderStudio.exe">Download Folder Studio for Windows</a></strong> · <a href="https://github.com/plsfr/FolderStudio/releases">All releases</a></p>
+  <p>Windows 10 &amp; 11 · x64 · Portable</p>
+</div>
 
-Переносимый редактор значков папок для Windows 10 и 11 x64. Запустите FolderStudio.exe из любой постоянной папки. Нужен установленный Microsoft Edge WebView2 Runtime. Загрузчик WebView2 встроен при сборке под MSVC. Установка приложения и права администратора не требуются.
+## Getting started
 
-## Использование
+1. **Download and run** `FolderStudio.exe`. No installation is needed. The app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+2. **Choose folders** or drag them into the window.
+3. **Pick a color and an icon.** Search the built-in collection or import your own image.
+4. **Click Apply** to update File Explorer. You can apply another design to the same selection.
 
-При первом запуске открывается стандартная жёлтая папка Windows с указателем влево, размером 100% и контрастом −40. Нулевое положение по вертикали соответствует прежнему −16. В следующих сеансах открывается последний выбранный вариант. Вернуться к исходному оформлению можно через «Пресеты» → «По умолчанию».
+Use **Undo** to reverse the last change or **Restore** to bring back the original folder appearance.
 
-Выберите папки через диалог или перетащите их в окно. Выберите цвет и значок. Нажмите «Применить». Ctrl+O открывает выбор папок, Ctrl+F — поиск, Ctrl+S — сохранение пресета, Ctrl+Enter — применение. В каталоге работают стрелки, Enter и F для избранного. Для выбора произвольного цвета нажмите на образец с HEX-кодом. Нажмите «Авто» для относительного контраста. В режиме «Импорт» можно использовать своё изображение целиком или как символ.
+<details>
+<summary><strong>For developers</strong></summary>
 
-«Отменить» возвращает предыдущее состояние, «Восстановить» возвращает начальное. История позволяет восстановить состояние перед выбранной операцией. Для перемещённой папки выберите её по новому пути. Приложение проверяет идентификатор каталога и отказывается перезаписывать изменённый извне desktop.ini.
+### Build on Windows
 
-Настройки, журнал, исходные изображения, резервные копии и ICO находятся в %LOCALAPPDATA%\FolderStudio. Сохраняйте эту папку, пока используются созданные значки. Перед удалением данных восстановите все папки. Из командной строки можно вызвать FolderStudio.exe --restore-all для восстановления всех доступных папок текущего пользователя. Команда --remove-menu отключает интеграцию с Проводником. Если переносите EXE, заново включите пункт меню в настройках. В Windows 11 он доступен через «Показать дополнительные параметры».
+Folder Studio uses Tauri 2, Rust, React and Vite. The Rust backend renders ICO files and updates `desktop.ini` through the Windows Shell.
 
-## Разработка в PowerShell 7
-
-Требуются Node.js 22.24, Rust stable для x86_64-pc-windows-msvc, Visual Studio Build Tools с C++ и Windows SDK, WebView2 Runtime.
+Install Node.js 22.24+, stable Rust for `x86_64-pc-windows-msvc`, Visual Studio Build Tools with C++ and the Windows SDK, and WebView2 Runtime.
 
 ```powershell
 npm ci
-npm test
-npm run build
-cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol
-npm run tauri dev
-```
-
-Переносимая сборка без установщика
-
-```powershell
 npm run build
 cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-protocol
-Get-Item src-tauri/target/release/FolderStudio.exe
 ```
 
-При заданном CARGO_TARGET_DIR файл находится в его подкаталоге release. Используйте MSVC для статической линковки WebView2Loader. Вариант Rust GNU требует внешнюю DLL. Для обновления каталога выполните npm run icons после проверки версий и лицензий пакетов. Для пересоздания значка программы выполните node scripts/app-icon.mjs и npm run tauri icon src-tauri/icons/icon.png.
+The portable binary is at `src-tauri/target/release/FolderStudio.exe`. Use the MSVC target to link the WebView2 loader into the executable.
 
-## Архитектура
+- **Development** — `npm run tauri dev`
+- **Tests** — `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol`
+- **Icon catalog** — `npm run icons` rebuilds the offline index.
+- **Local data** — `%LOCALAPPDATA%\FolderStudio` stores settings, backups and generated icons. Restore folders before removing this directory.
 
-React, TypeScript и Vite отвечают за интерфейс, палитры и виртуализированный каталог. Tauri 2 передаёт типизированные запросы Rust. render.rs выполняет композицию, обработку SVG и сборку десяти кадров ICO. stock.rs читает стандартный значок Windows через SHGetStockIconInfo и ресурсы, открытые только для чтения. Дополнительный шаблон находится в assets/folder.svg. win.rs проверяет пути, атрибуты, регистрирует пункт меню и отправляет уведомления Shell. ini.rs сохраняет посторонние настройки. store.rs ведёт журнал, записывает резервные копии и восстанавливает прерванные операции. Настройки и пресеты хранятся в settings.json.
+<details>
+<summary>Icon licenses and credits</summary>
 
-## Ограничения
+- Phosphor and Fluent UI System Icons — MIT
+- Material Design Icons and Remix Icon 4.6.0 — Apache 2.0
+- Font Awesome Free Solid by [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Simple Icons — CC0. Brand marks belong to their respective owners.
 
-Поддерживаются локальные папки на фиксированных дисках. Системные каталоги, ссылки, сетевые пути, защищённые и некоторые нестандартные файлы desktop.ini блокируются. Вложенные папки обрабатываются только при выборе. Обновление значка в Проводнике может потребовать F5. Для SVG поддерживаются статические фигуры и градиенты. Ограничения на импорт составляют 16 МБ и 4096 пикселей по каждой стороне для растров. Названия значков преимущественно английские, доступны русские поисковые синонимы. При недоступности системного ресурса используется классический шаблон. Сборка без цифровой подписи.
+Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NOTICE.txt) and [license texts](assets/licenses/).
 
-## Лицензии
+</details>
+</details>
 
-Версии, уведомления и тексты лицензий содержатся в assets/licenses. Phosphor и Fluent UI используют MIT, Material Design Icons и Remix 4.6.0 — Apache 2.0, Font Awesome Free Solid — CC BY 4.0, Simple Icons — CC0 с отдельными условиями для товарных знаков. Каталог нормализован, отфильтрован и перекрашивается. Системный значок извлекается локально из Windows. Права на торговые марки принадлежат их владельцам.
+---
+
+<details>
+<summary><strong>Русская версия</strong></summary>
+
+## Folder Studio
+
+Меняйте цвета и значки папок в Проводнике Windows.
+
+**[Скачать Folder Studio для Windows](https://github.com/plsfr/FolderStudio/releases/latest/download/FolderStudio.exe)** · [Все версии](https://github.com/plsfr/FolderStudio/releases)
+
+Windows 10 и 11 · x64 · Переносимая версия
+
+### Как пользоваться
+
+1. **Скачайте и запустите** `FolderStudio.exe`. Установка приложения не нужна. Для работы требуется [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+2. **Выберите папки** или перетащите их в окно.
+3. **Выберите цвет и значок.** Найдите значок во встроенном каталоге или импортируйте своё изображение.
+4. **Нажмите «Применить»**, чтобы обновить вид папок в Проводнике. Можно сразу выбрать другое оформление для тех же папок.
+
+**«Отменить»** возвращает предыдущее оформление, **«Восстановить»** — исходный вид папки.
+
+<details>
+<summary><strong>Для разработчиков</strong></summary>
+
+### Сборка под Windows
+
+Folder Studio использует Tauri 2, Rust, React и Vite. Код на Rust создаёт ICO и обновляет `desktop.ini` через Windows Shell.
+
+Установите Node.js 22.24+, стабильный Rust для `x86_64-pc-windows-msvc`, Visual Studio Build Tools с C++ и Windows SDK, а также WebView2 Runtime.
+
+```powershell
+npm ci
+npm run build
+cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-protocol
+```
+
+Готовый файл находится в `src-tauri/target/release/FolderStudio.exe`. Сборка под MSVC встраивает загрузчик WebView2 в EXE.
+
+- **Режим разработки** — `npm run tauri dev`
+- **Тесты** — `npm test` и `cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol`
+- **Каталог значков** — команда `npm run icons` пересобирает локальный индекс.
+- **Данные** — в `%LOCALAPPDATA%\FolderStudio` хранятся настройки, резервные копии и созданные значки. Перед удалением этой папки восстановите исходный вид папок.
+
+<details>
+<summary>Лицензии и авторы значков</summary>
+
+- Phosphor и Fluent UI System Icons — MIT
+- Material Design Icons и Remix Icon 4.6.0 — Apache 2.0
+- Font Awesome Free Solid от [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Simple Icons — CC0. Права на товарные знаки принадлежат их владельцам.
+
+Значки нормализованы, масштабированы и перекрашены. Подробнее в [списке авторов](assets/licenses/NOTICE.txt) и [текстах лицензий](assets/licenses/).
+
+</details>
+</details>
+</details>
+
