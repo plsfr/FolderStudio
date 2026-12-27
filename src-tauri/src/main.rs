@@ -35,6 +35,10 @@ impl Preset {
         self.style.validate()
     }
 }
+fn default_font() -> String {
+    "nunito".into()
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Settings {
@@ -42,6 +46,8 @@ struct Settings {
     centered: bool,
     style: Style,
     theme: String,
+    #[serde(default = "default_font")]
+    font: String,
     density: u32,
     colors: Vec<String>,
     recent: Vec<String>,
@@ -54,6 +60,7 @@ impl Settings {
     fn validate(&self) -> Result<()> {
         self.style.validate()?;
         if !matches!(self.theme.as_str(), "dark" | "light" | "system")
+            || !matches!(self.font.as_str(), "nunito" | "rubik" | "manrope")
             || !(36..=80).contains(&self.density)
             || !(-1..=5).contains(&self.library)
             || self.presets.len() > 500

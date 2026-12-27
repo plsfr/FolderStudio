@@ -1,4 +1,4 @@
-import {useState,useRef,type PointerEvent} from 'react'
+import {useState,useRef,useEffect,type PointerEvent} from 'react'
 import {rgb,hex,hsl,hsv,split,valid,palettes,clamp} from './color'
 import {Icon} from './icons'
 import {toggle} from './model'
@@ -6,6 +6,7 @@ type Props={value:string;change:(v:string)=>void;recent:string[];saved:string[];
 export function Picker({value,change,recent,saved,save,error}:Props){
   const [hue,setHue]=useState(split(value).h)
   const [draft,setDraft]=useState(value)
+  useEffect(()=>setDraft(value),[value])
   const [mode,setMode]=useState('RGB')
   const [palette,setPalette]=useState(0)
   const {h,s,v,l,sl}=split(value,hue)

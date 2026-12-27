@@ -17,7 +17,9 @@
   },
   "devDependencies": {
     "@fluentui/svg-icons": "latest",
+    "@fontsource/manrope": "6.0.0",
     "@fontsource/nunito": "^6.0.1",
+    "@fontsource/rubik": "6.0.0",
     "@fortawesome/free-solid-svg-icons": "latest",
     "@mdi/svg": "latest",
     "@phosphor-icons/core": "2.1.1",

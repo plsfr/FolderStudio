@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
-import {defaults,initialSettings,label,recently,type Settings,type Style,type Entry,type Preset,type Report} from './model'
+import {defaults,fonts,initialSettings,label,recently,type FontName,type Settings,type Style,type Entry,type Preset,type Report} from './model'
 import {Icon} from './icons'
 import {Picker} from './Picker'
 import {Catalog} from './Catalog'
@@ -11,6 +11,14 @@ import '@fontsource/nunito/latin-400.css'
 import '@fontsource/nunito/cyrillic-400.css'
 import '@fontsource/nunito/latin-600.css'
 import '@fontsource/nunito/cyrillic-600.css'
+import '@fontsource/rubik/latin-400.css'
+import '@fontsource/rubik/latin-600.css'
+import '@fontsource/rubik/cyrillic-400.css'
+import '@fontsource/rubik/cyrillic-600.css'
+import '@fontsource/manrope/latin-400.css'
+import '@fontsource/manrope/latin-600.css'
+import '@fontsource/manrope/cyrillic-400.css'
+import '@fontsource/manrope/cyrillic-600.css'
 import './style.css'
 
 type Modal='folder'|'symbol'|'paths'|'preset'|'history'|'settings'|'import'|'results'|'save'|'rename'|'duplicate'|null
@@ -67,7 +75,7 @@ function App(){
   useEffect(()=>{
     invoke<Initial>('initial').then(v=>{
       setStock(v.windows);setMenu(v.menu);setHistory(v.history);setPaths(v.folders)
-      const next={...(v.settings||initialSettings)}
+      const next={...initialSettings,...v.settings}
       if(!next.centered){
         next.centered=true
         next.style=defaults
@@ -160,7 +168,7 @@ function App(){
   }
   const current=images[size===256?0:sizes.indexOf(size)+1]
   if(!ready)return <div className="empty">{info||'Загрузка Folder Studio…'}</div>
-  return <div className={'app '+settings.theme}>
+  return <div className={'app '+settings.theme} style={{fontFamily:fonts[settings.font]+', sans-serif'}}>
     <header className="row">
       <img src="/app.png" width={28} height={28} alt=""/><b>Folder Studio</b>
       <span className="spacer"/>
@@ -220,6 +228,7 @@ function App(){
       {dialog==='import'&&<div className="row"><button onClick={()=>importAs(false)}>Значок на папке</button><button onClick={()=>importAs(true)}>Вся иконка</button></div>}
       {dialog==='settings'&&<div className="options">
         <label className="row">Тема<select value={settings.theme} onChange={e=>update({theme:e.target.value})}><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></label>
+        <label className="row">Шрифт<select aria-label="Шрифт" value={settings.font} onChange={e=>update({font:e.target.value as FontName})}>{Object.entries(fonts).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
         <label className="row">Шаблон<select value={s.template} onChange={e=>change({template:e.target.value as Style['template']})}><option disabled={!stock} value="windows">Windows</option><option value="classic">Классический</option></select></label>
         <label className="row">Меню Проводника<input type="checkbox" checked={menu} onChange={e=>invoke<boolean>('menu',{enabled:e.target.checked}).then(setMenu).catch(fail)}/></label>
         <small>В Windows 11 команда доступна через «Показать дополнительные параметры».</small>

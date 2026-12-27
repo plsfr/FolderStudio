@@ -241,10 +241,49 @@ fn expanded_catalog_symbols_render() {
     let root = Sandbox::new("catalog-v2");
     let store = Store::open(root.0.join("data")).unwrap();
     let mut hashes = std::collections::HashSet::new();
-    for symbol in ["6:windows-11","6:1000","6:tech-x64","6:tech-x86","6:Я","6:あ","6:ア","6:山"] {
-        let style = Style {symbol:symbol.into(),..sample()};
-        let renderer=Renderer::new(&store,style).unwrap();
-        let png=renderer.png(128).unwrap();
-        assert!(hashes.insert(render::hash(&png)), "Distinct symbols must render differently");
+    for symbol in [
+        "6:windows-11",
+        "6:1000",
+        "6:tech-x64",
+        "6:tech-x86",
+        "6:Я",
+        "6:あ",
+        "6:ア",
+        "6:山",
+    ] {
+        let style = Style {
+            symbol: symbol.into(),
+            ..sample()
+        };
+        let renderer = Renderer::new(&store, style).unwrap();
+        let png = renderer.png(128).unwrap();
+        assert!(
+            hashes.insert(render::hash(&png)),
+            "Distinct symbols must render differently"
+        );
     }
+}
+
+#[test]
+fn older_settings_receive_default_font() {
+    let mut value = serde_json::json!({
+        "centered":true, "style":sample(), "theme":"dark", "density":50,
+        "colors":[], "recent":[], "favorites":[], "saved":[], "presets":[], "library":-1
+    });
+    let old: Settings = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(old.font, "nunito");
+    old.validate().unwrap();
+    for font in ["nunito", "rubik", "manrope"] {
+        value["font"] = font.into();
+        let settings: Settings = serde_json::from_value(value.clone()).unwrap();
+        settings.validate().unwrap();
+        let roundtrip: Settings =
+            serde_json::from_slice(&serde_json::to_vec(&settings).unwrap()).unwrap();
+        assert_eq!(roundtrip.font, font);
+    }
+    value["font"] = "unknown".into();
+    assert!(serde_json::from_value::<Settings>(value)
+        .unwrap()
+        .validate()
+        .is_err());
 }

@@ -46,7 +46,7 @@ main{display:grid;grid-template-columns:clamp(330px,35vw,415px) minmax(0,1fr);ga
 .scales button.selected{background:var(--soft)}
 .controls{padding:15px 18px 17px}
 .controls .row{min-height:32px}
-.color{font:13px 'Segoe UI',sans-serif;letter-spacing:.25px;min-height:31px;background:var(--field);padding:0 9px}
+.color{font-size:13px;letter-spacing:.25px;min-height:31px;background:var(--field);padding:0 9px}
 .chip{display:inline-block;width:19px;height:19px;border-radius:5px;border:1px solid #ffffff30;flex-shrink:0}
 .quick,.swatches{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin:12px 0}
 .quick button,.swatches button{min-height:22px;aspect-ratio:1;border:1px solid #ffffff22;padding:0;border-radius:6px}

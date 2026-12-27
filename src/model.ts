@@ -4,11 +4,13 @@ export type Style = {
 }
 export const defaults:Style={color:'#FFD86A',symbol:'6:windows-11',template:'windows',contrast:-40,tint:null,size:100,x:0,y:0,opacity:100,whole:false,original:false}
 export type Preset={style:Style;name:string}
+export type FontName='nunito'|'rubik'|'manrope'
+export const fonts:Record<FontName,string>={nunito:'Nunito',rubik:'Rubik',manrope:'Manrope'}
 export type Settings={
-  centered:boolean;style:Style;theme:string;density:number;colors:string[];recent:string[];favorites:string[]
+  centered:boolean;font:FontName;style:Style;theme:string;density:number;colors:string[];recent:string[];favorites:string[]
   saved:string[];presets:Preset[];library:number
 }
-export const initialSettings:Settings={centered:true,style:defaults,theme:'dark',density:50,colors:[],recent:[],favorites:[],saved:[],presets:[],library:-1}
+export const initialSettings:Settings={centered:true,font:'nunito',style:defaults,theme:'dark',density:50,colors:[],recent:[],favorites:[],saved:[],presets:[],library:-1}
 export type Entry={path:string;time:number;style:Style;preview:string;active:boolean;key:string;id:string}
 export type Report={path:string;error:string|null}
 export type Glyph=[id:string,w:number,h:number,d:string,category:string,tags:string]

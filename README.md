@@ -13,7 +13,7 @@
   <p>Windows 10 &amp; 11 · x64 · Portable</p>
 </div>
 
-16,911 offline symbols · 45 categories · Numbers 0–1000 · Pastel colors
+16,954 offline symbols · 45 categories · Numbers 0–1000 · Pastel colors
 
 ## Getting started
 
@@ -21,6 +21,8 @@
 2. **Choose folders** or drag them into the window.
 3. **Pick a color and an icon.** Search the built-in collection or import your own image.
 4. **Click Apply** to update File Explorer. You can apply another design to the same selection.
+
+Choose **Nunito**, **Rubik** or **Manrope** in Settings. Your last appearance and font are saved automatically.
 
 Use **Undo** to reverse the last change or **Restore** to bring back the original folder appearance.
 
@@ -43,7 +45,7 @@ The portable binary is at `src-tauri/target/release/FolderStudio.exe`. Use the M
 
 - **Development** — `npm run tauri dev`
 - **Tests** — `npm test` and `cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol`
-- **Icon catalog** — `npm run icons` rebuilds the offline index.
+- **Icon catalog** — `npm run icons` rebuilds the offline index. Text symbols use scripts/generate-symbols.py with Python fonttools and the original Nunito and Noto Sans JP variable files.
 - **Local data** — `%LOCALAPPDATA%\FolderStudio` stores settings, backups and generated icons. Restore folders before removing this directory.
 
 <details>
@@ -52,7 +54,7 @@ The portable binary is at `src-tauri/target/release/FolderStudio.exe`. Use the M
 - Phosphor and Fluent UI System Icons — MIT
 - Material Design Icons and Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid by [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Nunito and Noto Sans JP — SIL Open Font License 1.1. Text symbols are converted to paths.
+- Nunito, Rubik, Manrope and Noto Sans JP — SIL Open Font License 1.1. Text symbols are converted to paths.
 - Simple Icons — CC0. Brand marks belong to their respective owners.
 
 Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NOTICE.txt) and [license texts](assets/licenses/).
@@ -69,7 +71,7 @@ Icons are normalized, scaled and recolored. See the [credits](assets/licenses/NO
 
 Меняйте цвета и значки папок в Проводнике Windows.
 
-16 911 значков · 45 категорий · Числа 0–1000 · Пастельные цвета
+16 954 значков · 45 категорий · Числа 0–1000 · Пастельные цвета
 
 **[Скачать Folder Studio для Windows](https://github.com/plsfr/FolderStudio/releases/latest/download/FolderStudio.exe)** · [Все версии](https://github.com/plsfr/FolderStudio/releases)
 
@@ -81,6 +83,8 @@ Windows 10 и 11 · x64 · Переносимая версия
 2. **Выберите папки** или перетащите их в окно.
 3. **Выберите цвет и значок.** Найдите значок во встроенном каталоге или импортируйте своё изображение.
 4. **Нажмите «Применить»**, чтобы обновить вид папок в Проводнике. Можно сразу выбрать другое оформление для тех же папок.
+
+В настройках можно выбрать **Nunito**, **Rubik** или **Manrope**. Последнее оформление и выбранный шрифт сохраняются автоматически.
 
 **«Отменить»** возвращает предыдущее оформление, **«Восстановить»** — исходный вид папки.
 
@@ -103,7 +107,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-pro
 
 - **Режим разработки** — `npm run tauri dev`
 - **Тесты** — `npm test` и `cargo test --manifest-path src-tauri/Cargo.toml --release --features custom-protocol`
-- **Каталог значков** — команда `npm run icons` пересобирает локальный индекс.
+- **Каталог значков** — команда `npm run icons` пересобирает локальный индекс. Текстовые символы создаются через scripts/generate-symbols.py с Python fonttools из исходных вариативных шрифтов Nunito и Noto Sans JP.
 - **Данные** — в `%LOCALAPPDATA%\FolderStudio` хранятся настройки, резервные копии и созданные значки. Перед удалением этой папки восстановите исходный вид папок.
 
 <details>
@@ -112,7 +116,7 @@ cargo build --manifest-path src-tauri/Cargo.toml --release --features custom-pro
 - Phosphor и Fluent UI System Icons — MIT
 - Material Design Icons и Remix Icon 4.6.0 — Apache 2.0
 - Font Awesome Free Solid от [Fonticons, Inc.](https://fontawesome.com/) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Nunito и Noto Sans JP — SIL Open Font License 1.1. Текстовые символы преобразованы в контуры.
+- Nunito, Rubik, Manrope и Noto Sans JP — SIL Open Font License 1.1. Текстовые символы преобразованы в контуры.
 - Simple Icons — CC0. Права на товарные знаки принадлежат их владельцам.
 
 Значки нормализованы, масштабированы и перекрашены. Подробнее в [списке авторов](assets/licenses/NOTICE.txt) и [текстах лицензий](assets/licenses/).
